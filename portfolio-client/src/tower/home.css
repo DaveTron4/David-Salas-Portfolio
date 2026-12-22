@@ -4,12 +4,13 @@
   }
 }
 .home-page {
-  --paper: #dcdbd7;
-  --ink: #17181a;
-  --muted-ink: #4d4f52;
-  --signal: #b83c08;
+  --paper: #231b16;
+  --ink: #f0e6d6;
+  --muted-ink: #b7a792;
+  --signal: #f59a4a;
+  --raised: #35291f;
   position: relative;
-  background: #8b8a87;
+  background: #150e09;
   color: var(--ink);
   font-family: "Barlow", system-ui, sans-serif;
 }
@@ -87,7 +88,7 @@
   right: clamp(1rem, 3vw, 2.5rem);
   bottom: clamp(1rem, 3vw, 2.5rem);
   display: flex;
-  background: #b9bbbc;
+  background: #17110d;
 }
 .mini-player.beside-panel {
   right: auto;
@@ -100,7 +101,7 @@
   cursor: pointer;
 }
 .home-page :focus-visible {
-  outline: 3px solid #1f6f9f;
+  outline: 3px solid #7cc4ea;
   outline-offset: 2px;
 }
 .tower-fallback {
@@ -150,9 +151,10 @@
   cursor: pointer;
 }
 .tower-list button:hover {
-  background: #c9c8c3;
+  background: var(--raised);
 }
 .tower-list i {
+  outline: 1px solid rgb(240 230 214 / 0.3);
   flex: none;
   width: 1.5rem;
   height: 0.5rem;
@@ -186,11 +188,11 @@
   cursor: pointer;
 }
 .tower-actions > :hover {
-  background: #c9c8c3;
+  background: var(--raised);
 }
 .tower-actions > .tower-primary {
   background: var(--ink);
-  color: #fff;
+  color: var(--paper);
 }
 .tower-actions > .tower-primary:hover {
   background: var(--signal);
@@ -210,7 +212,7 @@
   gap: 0.75rem;
   margin: auto -1.75rem 0;
   padding: 1rem 1.75rem 1.25rem;
-  background: #b9bbbc;
+  background: #17110d;
 }
 .tower-lcd {
   display: grid;
@@ -239,7 +241,7 @@
   cursor: pointer;
 }
 .job-list button:hover {
-  background: #c9c8c3;
+  background: var(--raised);
 }
 .job-list strong {
   font-weight: 600;

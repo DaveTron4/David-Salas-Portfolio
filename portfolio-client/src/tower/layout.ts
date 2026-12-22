@@ -31,12 +31,12 @@ export const CEILING_LAMPS = {
 };
 
 const UP = new THREE.Vector3(0, 1, 0);
-export const TOWER_POS = new THREE.Vector3(1.3, FEET, 0);
+export const TOWER_POS = new THREE.Vector3(1.62, FEET, 0);
 /** Turned so ejected trays move away from the button column. */
 export const TOWER_YAW = -0.34;
 export const TOWER_Q = new THREE.Quaternion().setFromAxisAngle(UP, TOWER_YAW);
 
-export const PLAYER_POS = new THREE.Vector3(-1.6, 0, 0);
+export const PLAYER_POS = new THREE.Vector3(-1.85, 0, 0);
 export const PLAYER_YAW = 0.34;
 export const PLAYER_Q = new THREE.Quaternion().setFromAxisAngle(UP, PLAYER_YAW);
 
@@ -64,8 +64,26 @@ export const approach = (from: number, to: number, step: number) =>
 export const frameStep = (delta: number, reducedMotion: boolean) =>
   reducedMotion ? 1000 : Math.min(delta, 0.05);
 
-/** Something other than the camera changed: draw again, shadows included. */
-export const moved = ({ gl, invalidate }: Pick<RootState, "gl" | "invalidate">) => {
+export type Zone = "name" | "station" | "lockers";
+/** Shadow-casting lights by the part of the room they cover. */
+const shadows: Record<Zone, Set<THREE.LightShadow>> = { name: new Set(), station: new Set(), lockers: new Set() };
+
+/** Ref for a light whose shadows are only drawn again when something in its zone moves. */
+export const shadowIn = (zone: Zone) => (light: THREE.SpotLight | THREE.PointLight | null) => {
+  if (!light) return;
+  const { shadow } = light;
+  shadow.autoUpdate = false;
+  shadow.needsUpdate = true;
+  shadows[zone].add(shadow);
+  return () => {
+    shadows[zone].delete(shadow);
+  };
+};
+
+/** Something other than the camera changed: draw again, with fresh shadows in that zone. */
+export const moved = ({ gl, invalidate }: Pick<RootState, "gl" | "invalidate">, zone?: Zone) => {
+  for (const [name, set] of Object.entries(shadows))
+    if (!zone || name === zone) set.forEach((shadow) => (shadow.needsUpdate = true));
   gl.shadowMap.needsUpdate = true;
   invalidate();
 };

@@ -317,7 +317,8 @@ export default function HomePage() {
         {status === "ready" && (
           <SceneBoundary>
             <Scene
-              {...{ out, active, loaded, toggleTray, open, load, controls, readout, playing, reducedMotion, progress, inset, stacked, openJob, toggleJob }}
+              playing={playing && section === 1}
+              {...{ out, active, loaded, toggleTray, open, load, controls, readout, reducedMotion, progress, inset, stacked, openJob, toggleJob }}
             />
           </SceneBoundary>
         )}

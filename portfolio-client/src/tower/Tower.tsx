@@ -46,7 +46,7 @@ function Tray({ out, reducedMotion }: { out: boolean; reducedMotion: boolean }) 
     if (t.current === target) return;
     t.current = approach(t.current, target, frameStep(delta, reducedMotion) / 0.45);
     ref.current.position.z = smooth(t.current) * EJECT;
-    moved(state);
+    moved(state, "station");
   });
   return (
     <group ref={ref}>

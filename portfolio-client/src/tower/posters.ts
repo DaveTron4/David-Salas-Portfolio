@@ -1,4 +1,4 @@
-import { canvasTexture } from "./art";
+import { canvasTexture, noise } from "./art";
 
 type Ctx = CanvasRenderingContext2D;
 const disc = (g: Ctx, x: number, y: number, r: number, fill: string) => {
@@ -148,4 +148,6 @@ export const posterTexture = (print: Print) =>
     g.strokeStyle = "#f1eada";
     g.lineWidth = w * 0.07;
     g.strokeRect(0, 0, w, h);
+    noise(g, w, h, 12, 16, 0.12);
+    noise(g, w, h, 288, 384, 0.13);
   });

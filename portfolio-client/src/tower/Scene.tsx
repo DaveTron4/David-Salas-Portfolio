@@ -1,6 +1,6 @@
 import { useEffect, type RefObject } from "react";
 import { Canvas, useThree } from "@react-three/fiber";
-import { EffectComposer, N8AO, ToneMapping } from "@react-three/postprocessing";
+import { Bloom, EffectComposer, N8AO, ToneMapping } from "@react-three/postprocessing";
 import { ToneMappingMode } from "postprocessing";
 import { cds } from "./cds";
 import { moved, setCursor } from "./layout";
@@ -47,6 +47,7 @@ function Effects() {
   ) : (
     <EffectComposer multisampling={4}>
       <N8AO aoRadius={0.4} distanceFalloff={0.6} intensity={2.6} quality="medium" halfRes />
+      <Bloom mipmapBlur intensity={0.55} luminanceThreshold={1} luminanceSmoothing={0.3} />
       <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
     </EffectComposer>
   );
@@ -94,11 +95,11 @@ export default function Scene({
       role="img"
       aria-label="A warm room with a concrete wall. The name David Salas hangs in steel letters under caged lamps. Below it, a CD tower and CD player stand on a wire rack with a walnut top, among books, plants and posters. To the right are tall red and blue lockers covered in stickers. Use the lists beside the scene to operate it by keyboard."
     >
-      <color attach="background" args={["#3a2c20"]} />
+      <color attach="background" args={["#150e09"]} />
       <Rig progress={progress} inset={inset} stacked={stacked} openJob={openJob} reducedMotion={reducedMotion} />
       <Shadows stacked={stacked} />
       <Room stacked={stacked} />
-      <Station />
+      <Station stacked={stacked} />
       <Lockers openJob={openJob} onToggle={toggleJob} reducedMotion={reducedMotion} />
       <Letters stacked={stacked} />
       <Tower out={out} toggleTray={toggleTray} reducedMotion={reducedMotion} />

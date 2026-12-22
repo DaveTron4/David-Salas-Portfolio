@@ -211,7 +211,7 @@ export const printTexture = (
 /* --------------------------------------------------------------- Surfaces */
 
 /** One layer of soft noise: random cells blown up and blended over the canvas. */
-function noise(g: Ctx, w: number, h: number, cellsX: number, cellsY: number, alpha: number) {
+export function noise(g: Ctx, w: number, h: number, cellsX: number, cellsY: number, alpha: number) {
   const small = document.createElement("canvas");
   small.width = cellsX;
   small.height = cellsY;
@@ -448,6 +448,184 @@ export const dialTexture = () =>
       g.beginPath();
       g.moveTo(cx, cy);
       g.lineTo(cx + Math.sin(needle) * h * 1.08, cy - Math.cos(needle) * h * 1.08);
+      g.stroke();
+    }
+  });
+
+/* ------------------------------------------------------- Lamps and books */
+
+/** Light inside a glass shade: color stops from the bottom edge to the top. */
+export const glowTexture = (stops: readonly string[]) =>
+  canvasTexture(8, 256, (g, w, h) => {
+    const glow = g.createLinearGradient(0, h, 0, 0);
+    stops.forEach((color, i) => glow.addColorStop(i / (stops.length - 1), color));
+    g.fillStyle = glow;
+    g.fillRect(0, 0, w, h);
+  });
+
+/** Flowers and leaves in leaded glass, wrapped once around a dome. */
+export const leadedGlassTexture = () =>
+  canvasTexture(2048, 512, (g, w, h) => {
+    const lead = "#17100a";
+    g.lineJoin = "round";
+    const pane = (fill: string, path: () => void, line = 7) => {
+      g.beginPath();
+      path();
+      g.closePath();
+      g.fillStyle = fill;
+      g.fill();
+      // Streaks in the glass
+      g.save();
+      g.clip();
+      for (let i = 0; i < 3; i++) {
+        g.fillStyle = i % 2 ? "rgba(255,255,255,.13)" : "rgba(80,30,0,.12)";
+        g.fillRect(0, Math.random() * h, w, 6 + Math.random() * 26);
+      }
+      g.restore();
+      g.strokeStyle = lead;
+      g.lineWidth = line;
+      g.stroke();
+    };
+    const creams = ["#f3cf85", "#f0bf66", "#f7dfa8", "#eeb558", "#f5d592"];
+    const rows = 7;
+    for (let r = 0; r < rows; r++) {
+      const [top, bottom] = [(r / rows) * h, ((r + 1) / rows) * h];
+      const n = 34;
+      for (let i = 0; i < n; i++) {
+        const [a, b] = [((i + (r % 2) / 2) / n) * w, ((i + 1 + (r % 2) / 2) / n) * w];
+        pane(creams[(i * 3 + r * 2) % creams.length], () => g.rect(a, top, b - a, bottom - top), 5);
+      }
+    }
+    const petals = [["#e8762a", "#f29a3c"], ["#d9a5c9", "#b98cc4"], ["#f0b62e", "#f6cf5a"], ["#d8483a", "#e86a4c"]];
+    for (let f = 0; f < 12; f++) {
+      const [cx, cy, r] = [((f + 0.5) / 12) * w, h * (f % 2 ? 0.7 : 0.48), h * (f % 2 ? 0.17 : 0.14)];
+      for (const side of [-1, 1])
+        pane(side > 0 ? "#6f9a3f" : "#4f7f3a", () => {
+          g.moveTo(cx + side * r * 0.6, cy + r * 0.5);
+          g.quadraticCurveTo(cx + side * r * 1.9, cy + r * 0.2, cx + side * r * 1.9, cy + r * 1.5);
+          g.quadraticCurveTo(cx + side * r * 0.9, cy + r * 1.7, cx + side * r * 0.6, cy + r * 0.5);
+        });
+      for (let p = 0; p < 6; p++) {
+        const a = (p / 6) * Math.PI * 2 + f;
+        const at = (turn: number, k: number): [number, number] => [cx + Math.cos(a + turn) * r * k, cy + Math.sin(a + turn) * r * k];
+        pane(petals[f % 4][p % 2], () => {
+          g.moveTo(cx, cy);
+          g.bezierCurveTo(...at(-0.62, 0.7), ...at(-0.45, 1.25), ...at(0, 1.22));
+          g.bezierCurveTo(...at(0.45, 1.25), ...at(0.62, 0.7), cx, cy);
+        });
+      }
+      pane("#ffe07a", () => g.arc(cx, cy, r * 0.24, 0, 7), 6);
+    }
+    g.fillStyle = lead;
+    g.fillRect(0, h - 12, w, 12);
+    g.fillRect(0, 0, w, 10);
+  });
+
+export const SPINES = 23;
+const CLOTH = ["#6d2420", "#1f3a3d", "#c9b48a", "#2a2d45", "#8a5a24", "#3d4a30", "#d8cdb6", "#5a2c3c", "#23211f", "#a8492a", "#48606b", "#b98a35"];
+
+/** Worn cloth or card spines side by side, then one cell of page edges. */
+export const spineAtlas = (kind: "books" | "records") =>
+  canvasTexture(kind === "books" ? 3072 : 1536, 768, (g, w, h) => {
+    const cell = w / (SPINES + 1);
+    for (let i = 0; i < SPINES; i++) {
+      const [x, c] = [i * cell, CLOTH[(i * 5) % CLOTH.length]];
+      g.fillStyle = c;
+      g.fillRect(x, 0, cell, h);
+      const light = ["#c9b48a", "#d8cdb6", "#b98a35"].includes(c);
+      const ink = light ? "#2b2018" : i % 3 ? "#d9b765" : "#e9dfc8";
+      g.fillStyle = ink;
+      const [l, inner] = [x + cell * 0.12, cell * 0.76];
+      if (kind === "records") {
+        // Tiny title line, far too small to read, as on a real sleeve
+        g.globalAlpha = 0.75;
+        for (let k = 0, y = h * 0.12; k < 9; k++) {
+          const length = h * (0.02 + ((k * 7 + i * 3) % 5) * 0.014);
+          g.fillRect(x + cell * 0.38, y, cell * 0.26, length);
+          y += length + h * 0.012;
+        }
+        g.globalAlpha = 1;
+        continue;
+      }
+      const style = i % 5;
+      if (style !== 3) for (const y of [0.05, 0.075, 0.86, 0.885]) g.fillRect(l, h * y, inner, 5);
+      if (style === 0 || style === 3) {
+        g.fillStyle = light ? "#6d2420" : "rgba(0,0,0,.4)";
+        g.fillRect(x, h * 0.16, cell, h * 0.2);
+        g.fillStyle = ink;
+        for (const y of [0.17, 0.345]) g.fillRect(x, h * y, cell, 4);
+      }
+      if (style === 1 || style === 4) for (const y of [0.2, 0.42, 0.64]) {
+        g.fillRect(x, h * y, cell, 7);
+        g.fillStyle = "rgba(0,0,0,.35)";
+        g.fillRect(x, h * y + 7, cell, 5);
+        g.fillStyle = ink;
+      }
+      // Ornament where a title would be
+      const cx = x + cell / 2;
+      for (let k = 0; k < 3; k++) {
+        const cy = h * (style === 0 || style === 3 ? 0.26 : 0.31) + (k - 1) * cell * 0.38;
+        g.beginPath();
+        g.moveTo(cx, cy - cell * 0.15);
+        g.lineTo(cx + cell * 0.11, cy);
+        g.lineTo(cx, cy + cell * 0.15);
+        g.lineTo(cx - cell * 0.11, cy);
+        g.fill();
+      }
+      circle(g, cx, h * 0.78, cell * 0.14);
+      g.fill();
+      // Rounded back
+      const round = g.createLinearGradient(x, 0, x + cell, 0);
+      round.addColorStop(0, "rgba(0,0,0,.5)");
+      round.addColorStop(0.3, "rgba(255,255,255,.1)");
+      round.addColorStop(0.7, "rgba(0,0,0,.05)");
+      round.addColorStop(1, "rgba(0,0,0,.55)");
+      g.fillStyle = round;
+      g.fillRect(x, 0, cell, h * 0.95);
+    }
+    g.fillStyle = "#cdbf9f";
+    g.fillRect(SPINES * cell, 0, cell, h);
+    for (let x = 0; x < cell; x += 2) {
+      g.fillStyle = `rgba(80,55,25,${Math.random() * 0.4})`;
+      g.fillRect(SPINES * cell + x, 0, 1, h);
+    }
+    noise(g, w, h, 500, 130, 0.14);
+    noise(g, w, h, w / 2, h / 2, 0.16);
+  });
+
+/** Clay with a pale bloom, or glaze with flecks, multiplied over a pot's color. */
+export const potTexture = (glazed: boolean) =>
+  canvasTexture(1024, 512, (g, w, h) => {
+    g.fillStyle = glazed ? "#f0f0f0" : "#dcdcdc";
+    g.fillRect(0, 0, w, h);
+    noise(g, w, h, 14, 7, glazed ? 0.15 : 0.45);
+    noise(g, w, h, 120, 60, 0.18);
+    if (glazed) {
+      for (let i = 0; i < 1400; i++) {
+        g.fillStyle = `rgba(70,45,25,${0.2 + Math.random() * 0.6})`;
+        circle(g, Math.random() * w, Math.random() * h, 0.6 + Math.random() ** 4 * 3.4);
+        g.fill();
+      }
+    } else {
+      for (let y = 0; y < h; y += 3) {
+        g.fillStyle = `rgba(${y % 2 ? "255,235,215" : "60,25,10"},${Math.random() * 0.1})`;
+        g.fillRect(0, y, w, 2);
+      }
+    }
+  });
+
+export const marbleTexture = () =>
+  canvasTexture(512, 512, (g, w, h) => {
+    g.fillStyle = "#e6e0d6";
+    g.fillRect(0, 0, w, h);
+    noise(g, w, h, 6, 6, 0.25);
+    for (let i = 0; i < 16; i++) {
+      let [x, y] = [Math.random() * w, Math.random() * h];
+      g.strokeStyle = `rgba(110,98,86,${0.12 + Math.random() * 0.3})`;
+      g.lineWidth = 0.6 + Math.random() * 2;
+      g.beginPath();
+      g.moveTo(x, y);
+      for (let k = 0; k < 14; k++) g.lineTo((x += 10 + Math.random() * 26), (y += (Math.random() - 0.4) * 34));
       g.stroke();
     }
   });

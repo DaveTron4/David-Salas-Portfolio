@@ -68,11 +68,11 @@ export default function Rig({
     });
     // On phones only the tower and player fit; the rest of the station passes by on the way.
     const station = inset.bottom
-      ? facing(new THREE.Vector3(0, 1.3, 0), 5.6, 5.4, [0, 2])
+      ? facing(new THREE.Vector3(0, 1.3, 0), 5.9, 5.4, [0, 2])
       : facing(new THREE.Vector3(0, 1.05, 0), 9.2, 7.5, [0, 2.4]);
     const bankWidth = LOCKER_COLUMNS * LOCKER_W;
     const lockers = facing(
-      new THREE.Vector3(LOCKERS_X + bankWidth / 2 - (inset.bottom ? 0 : 0.6), 0.75, LOCKER_FRONT),
+      new THREE.Vector3(LOCKERS_X + bankWidth / 2 + (inset.bottom ? 0 : 0.4), 0.75, LOCKER_FRONT),
       bankWidth + (inset.bottom ? 1.6 : 3),
       16.4,
       [-9, 1.5],
@@ -128,7 +128,7 @@ export default function Rig({
   useLayoutEffect(() => invalidate(), [shots, invalidate]);
   useLayoutEffect(() => {
     scene.environment = kit.environment;
-    scene.environmentIntensity = 0.32;
+    scene.environmentIntensity = 0.1;
     scene.environmentRotation.copy(ENVIRONMENT_ROTATION);
     invalidate();
   }, [scene, invalidate]);

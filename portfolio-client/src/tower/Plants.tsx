@@ -166,10 +166,12 @@ function leafMaterial(kind: Leaf) {
   map.anisotropy = 1;
   return (materials[kind] = new THREE.MeshStandardMaterial({
     map,
+    bumpMap: map,
+    bumpScale: 2,
     alphaTest: 0.5,
     alphaToCoverage: true,
     side: THREE.DoubleSide,
-    roughness: 0.55,
+    roughness: 0.42,
   }));
 }
 
@@ -287,8 +289,12 @@ const KINDS = {
   snake: { leaf: "blade", grow: growSnake },
 } as const;
 
+const CLAY = ["#b5583a", "#c98d5e"];
+const CLAY_DEPTH = new THREE.Vector2(0.45, 0.45);
+
 /** Tapered pot, open at the top, standing on y = 0. */
 function Pot({ r, h, color }: { r: number; h: number; color: string }) {
+  const clay = CLAY.includes(color);
   const shell = useMemo(
     () =>
       new THREE.LatheGeometry(
@@ -303,11 +309,15 @@ function Pot({ r, h, color }: { r: number; h: number; color: string }) {
   return (
     <>
       <mesh geometry={shell} castShadow receiveShadow>
-        <meshStandardMaterial color={color} roughness={0.75} side={THREE.DoubleSide} />
+        {clay ? (
+          <meshStandardMaterial color={color} map={kit.clayMap} normalMap={kit.clayNormal} normalScale={CLAY_DEPTH} roughness={0.95} side={THREE.DoubleSide} />
+        ) : (
+          <meshPhysicalMaterial color={color} map={kit.glazeMap} roughness={0.35} clearcoat={0.5} clearcoatRoughness={0.25} side={THREE.DoubleSide} />
+        )}
       </mesh>
       <mesh position-y={h * 0.9} rotation-x={-Math.PI / 2} receiveShadow>
         <circleGeometry args={[r * 0.93, 40]} />
-        <meshStandardMaterial color="#2b1d14" roughness={1} />
+        <meshStandardMaterial color="#2b1d14" roughness={1} normalMap={kit.clayNormal} />
       </mesh>
     </>
   );

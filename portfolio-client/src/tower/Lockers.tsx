@@ -2,6 +2,7 @@ import { memo, useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { plateTexture } from "./art";
+import Row from "./Books";
 import { jobs, skills, type Job } from "./jobs";
 import { kit } from "./kit";
 import {
@@ -23,7 +24,6 @@ import { mergeBoxes, type Box } from "./merge";
 import Part, { Pressable } from "./Part";
 import Plant from "./Plants";
 import Prop from "./Props";
-import { Row } from "./Station";
 import { stickerSheet, type Magnet } from "./stickers";
 
 const DOOR_W = LOCKER_W - 0.14;
@@ -119,7 +119,7 @@ function Locker({
     t.current = approach(t.current, target, frameStep(delta, reducedMotion) / 0.9);
     door.current.rotation.y = -smooth(t.current) * SWING;
     contents.current.visible = t.current > 0;
-    moved(state);
+    moved(state, "lockers");
   });
 
   const column = index % LOCKER_COLUMNS;

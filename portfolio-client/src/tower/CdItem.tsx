@@ -20,7 +20,9 @@ import {
   slotY,
   smooth,
   TOWER_POS,
-  TOWER_Q, moved } from "./layout";
+  TOWER_Q,
+  moved,
+} from "./layout";
 import Part, { Pressable } from "./Part";
 
 const BOOKLET_W = 1.24;
@@ -185,7 +187,7 @@ function CdItem({
 
     if (spinning && (s.disc === 1 || s.disc === 0)) spinRef.current.rotation.z -= step * (loaded ? 2.6 : 0.5);
     else if (!spinning && s.disc === 0) spinRef.current.rotation.z = 0;
-    if (!settled) moved({ gl, invalidate });
+    if (!settled) moved({ gl, invalidate }, "station");
     else if (spinning) invalidate();
   });
 

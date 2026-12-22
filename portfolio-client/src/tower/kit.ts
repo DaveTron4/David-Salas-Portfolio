@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { EXRLoader } from "three/examples/jsm/loaders/EXRLoader.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { toCreasedNormals } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { brushedTexture, CONCRETE_TILE, concreteTexture, loadFonts, ribTexture, woodTexture, wornPaintTexture } from "./art";
+import { brushedTexture, CONCRETE_TILE, concreteTexture, loadFonts, marbleTexture, potTexture, ribTexture, woodTexture, wornPaintTexture } from "./art";
 
 /** Shared materials. Filled once by loadKit(), before the scene mounts. */
 export interface Kit {
@@ -30,6 +30,15 @@ export interface Kit {
   silver: THREE.Material;
   nickel: THREE.Material;
   cone: THREE.Material;
+  brass: THREE.Material;
+  bronze: THREE.Material;
+  marble: THREE.Material;
+  vinyl: THREE.Material;
+  /** Shared by materials made next to the things they cover. */
+  leatherNormal: THREE.Texture;
+  clayNormal: THREE.Texture;
+  clayMap: THREE.Texture;
+  glazeMap: THREE.Texture;
   letters: THREE.Material;
   lockerRed: THREE.Material;
   lockerBlue: THREE.Material;
@@ -44,16 +53,31 @@ let loading: Promise<void> | undefined;
 
 export const loadKit = () => (loading ??= build());
 
+/** Turns the daylight in the reflections into lamplight. */
+function warm({ image: { data } }: THREE.DataTexture) {
+  const { fromHalfFloat, toHalfFloat } = THREE.DataUtils;
+  const pixels = data as unknown as Uint16Array;
+  for (let i = 0; i < pixels.length; i += 4) {
+    const light = (fromHalfFloat(pixels[i]) + fromHalfFloat(pixels[i + 1]) + fromHalfFloat(pixels[i + 2])) / 3;
+    pixels[i] = toHalfFloat(light);
+    pixels[i + 1] = toHalfFloat(light * 0.68);
+    pixels[i + 2] = toHalfFloat(light * 0.4);
+  }
+}
+
 async function build() {
   const textures = new THREE.TextureLoader();
-  const [environment, concreteNormal, grainNormal, woodNormal] = await Promise.all([
+  const [environment, concreteNormal, grainNormal, woodNormal, leather, clay] = await Promise.all([
     new EXRLoader().loadAsync("/tower/warehouse.exr"),
     textures.loadAsync("/tower/concrete-normal.webp"),
     textures.loadAsync("/tower/grain-normal.webp"),
     textures.loadAsync("/tower/wood-normal.webp"),
+    textures.loadAsync("/tower/leather-normal.webp"),
+    textures.loadAsync("/tower/clay-normal.webp"),
     loadFonts(),
   ]);
   environment.mapping = THREE.EquirectangularReflectionMapping;
+  warm(environment);
 
   const tile = <T extends THREE.Texture>(texture: T, x: number, y: number, rotation = 0) => {
     const copy = texture.clone();
@@ -67,6 +91,7 @@ async function build() {
   const grain = tile(grainNormal, 2.4, 2.4);
   const scratches = tile(brushedTexture(), 0.7, 0.7);
   const paint = tile(wornPaintTexture(), 0.22, 0.22);
+  const leatherNormal = tile(leather, 2, 2);
   const plastic = (color: string, options: THREE.MeshStandardMaterialParameters = {}) =>
     new THREE.MeshStandardMaterial({
       color,
@@ -149,18 +174,28 @@ async function build() {
     }),
     letters: plastic("#1d1e20", { roughness: 0.38, metalness: 0.75, envMapIntensity: 1.4 }),
     lockerRed: plastic("#b3201c", { map: paint, roughness: 0.38, metalness: 0.1 }),
-    lockerBlue: plastic("#2f5f86", { map: paint, roughness: 0.4, metalness: 0.15 }),
+    lockerBlue: plastic("#2c66a3", { map: paint, roughness: 0.4, metalness: 0.15 }),
     lockerInside: plastic("#5b5f61", { roughness: 0.6, metalness: 0.2 }),
     floor: wood(tile(woodTexture("#8a5c38", 7), 9, 6), tile(woodNormal, 20, 14), 0.5),
     stem: new THREE.MeshStandardMaterial({ color: "#5d7a3c", roughness: 0.7 }),
-    silver: new THREE.MeshStandardMaterial({ color: "#d9d6d0", metalness: 1, roughness: 0.24, envMapIntensity: 0.55 }),
-    nickel: new THREE.MeshStandardMaterial({ color: "#b3a99c", metalness: 1, roughness: 0.32, envMapIntensity: 0.6 }),
-    cone: new THREE.MeshStandardMaterial({ color: "#26262a", roughness: 0.85 }),
+    silver: new THREE.MeshStandardMaterial({ color: "#d9d6d0", metalness: 1, roughness: 0.24, envMapIntensity: 1.3 }),
+    nickel: new THREE.MeshStandardMaterial({ color: "#c9c0b4", metalness: 1, roughness: 0.2, envMapIntensity: 1.5 }),
+    cone: new THREE.MeshStandardMaterial({ color: "#1d1c1c", roughness: 0.75, normalMap: tile(leather, 3, 1), side: THREE.DoubleSide }),
+    brass: new THREE.MeshStandardMaterial({ color: "#c79a4e", metalness: 1, roughness: 0.3, roughnessMap: scratches, envMapIntensity: 1.2 }),
+    bronze: plastic("#4a3524", { metalness: 0.8, roughness: 0.45, normalMap: tile(clay, 2, 2), envMapIntensity: 1.4 }),
+    marble: new THREE.MeshPhysicalMaterial({ map: marbleTexture(), roughness: 0.25, clearcoat: 0.5 }),
+    vinyl: plastic("#151413", { roughness: 0.5, metalness: 0, normalMap: tile(leather, 1.6, 1.6), normalScale: new THREE.Vector2(0.6, 0.6) }),
+    leatherNormal,
+    clayNormal: tile(clay, 3, 2),
+    clayMap: tile(potTexture(false), 1, 1),
+    glazeMap: tile(potTexture(true), 1, 1),
   } satisfies Kit);
 
   // envMapIntensity only counts on materials that hold the map themselves.
   for (const material of Object.values(kit)) {
     if (material instanceof THREE.MeshStandardMaterial && material.envMapIntensity !== 1) {
+      // The room is dim, so reflections are too
+      material.envMapIntensity *= 0.42;
       material.envMap = environment;
       material.envMapRotation.copy(ENVIRONMENT_ROTATION);
     }

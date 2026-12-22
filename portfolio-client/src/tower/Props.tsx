@@ -50,10 +50,13 @@ function HardHat() {
       </mesh>
       {/* Ridges over the crown */}
       {[-0.1, 0, 0.1].map((x) => (
-        <mesh key={x} position={[x, 0.012, 0]} rotation-y={Math.PI / 2} scale={x ? [1.09, 1.05, 1] : [1.12, 1, 1]} castShadow>
-          <torusGeometry args={[x ? 0.405 : 0.425, 0.022, 12, 48, Math.PI]} />
-          <Yellow />
-        </mesh>
+        <group key={x} position={[x, 0.012, 0]} rotation-y={Math.PI / 2} scale={[1.12, 1, 1]}>
+          {/* The outer two stop short of the brim, where the shell curves away from them */}
+          <mesh rotation-z={x ? 0.75 : 0} castShadow>
+            <torusGeometry args={[x ? 0.408 : 0.425, 0.022, 12, 48, x ? Math.PI - 1.5 : Math.PI]} />
+            <Yellow />
+          </mesh>
+        </group>
       ))}
       {/* Visor */}
       <mesh position={[0, 0.012, 0.36]} scale={[1, 0.1, 0.62]} castShadow>
