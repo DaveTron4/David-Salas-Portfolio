@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { memo, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useFrame, useLoader } from "@react-three/fiber";
 import * as THREE from "three";
 import type { Cd } from "./cds";
@@ -82,12 +82,13 @@ function Disc({ label, shadow }: { label: THREE.Texture; shadow: boolean }) {
   );
 }
 
-export default function CdItem({
+function CdItem({
   cd,
   index,
   out,
   active,
   loaded,
+  playing,
   toggleTray,
   open,
   load,
@@ -98,6 +99,8 @@ export default function CdItem({
   out: boolean;
   active: boolean;
   loaded: boolean;
+  /** Whether the disc turns while it sits in the player. */
+  playing: boolean;
   toggleTray: (i: number) => void;
   open: (i: number) => void;
   load: (i: number) => void;
@@ -137,7 +140,7 @@ export default function CdItem({
     const lidTarget = (active && s.pick > 0.6) || (discMoving && s.disc < 0.3) ? 1 : 0;
     const settled =
       s.placed && s.out === (out ? 1 : 0) && s.pick === lifted && s.lid === lidTarget && !discMoving;
-    const spinning = !reducedMotion && (active || loaded || discMoving);
+    const spinning = !reducedMotion && ((active && !loaded) || (loaded && playing) || discMoving);
     // A held case follows the camera, so place it again whenever a frame is drawn.
     if (settled && !spinning && !active) return;
 
@@ -271,3 +274,5 @@ export default function CdItem({
     </>
   );
 }
+
+export default memo(CdItem);

@@ -130,6 +130,9 @@
   color: #c9f3ff;
   font: 1.6rem/1.1 "VT323", monospace;
 }
+.tower-credit a {
+  text-decoration: underline;
+}
 .tower-lcd small {
   font-size: 1.15rem;
 }

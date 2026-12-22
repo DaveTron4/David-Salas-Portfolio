@@ -14,11 +14,11 @@ const HUB_Y = DISC_WELL.y;
 const PLAY = { x: -0.5, y: 0.06, r: 0.074 };
 const EJECT = { x: 0.52, y: 0.06, r: 0.054 };
 const TRANSPORT = [
-  { text: "PREV", x: -0.21 },
-  { text: "STOP", x: -0.07 },
-  { text: "PAUSE", x: 0.07 },
-  { text: "NEXT", x: 0.21 },
-];
+  { text: "PREV", x: -0.21, action: "previous" },
+  { text: "STOP", x: -0.07, action: "stop" },
+  { text: "PAUSE", x: 0.07, action: "pause" },
+  { text: "NEXT", x: 0.21, action: "next" },
+] as const;
 const TRANSPORT_Y = -0.1;
 
 function Knob({ r, lit }: { r: number; lit?: boolean }) {
@@ -45,19 +45,27 @@ function Knob({ r, lit }: { r: number; lit?: boolean }) {
   );
 }
 
-export default function Player({
-  loaded,
-  play,
-  eject,
-}: {
-  loaded: number | null;
+export interface PlayerControls {
   play: () => void;
   eject: () => void;
+  previous: () => void;
+  stop: () => void;
+  pause: () => void;
+  next: () => void;
+}
+
+export default function Player({
+  loaded,
+  controls,
+  readout,
+}: {
+  loaded: number | null;
+  controls: PlayerControls;
+  readout: string;
 }) {
   const cd = loaded === null ? null : cds[loaded];
-  const left = cd ? cd.spine : "OPEN";
-  const right = !cd ? "" : cd.kind === "music" ? "CD" : cd.liveUrl ? "PLAY: SITE" : "PLAY: GITHUB";
-  const display = useMemo(() => displayTexture(left, right), [left, right]);
+  const text = !cd ? "OPEN" : cd.kind === "music" ? cd.track.toUpperCase() : cd.spine;
+  const display = useMemo(() => displayTexture(text, readout), [text, readout]);
   useEffect(() => () => display.dispose(), [display]);
 
   const prints = useMemo(
@@ -139,17 +147,16 @@ export default function Player({
           <planeGeometry args={[W, PANEL_H]} />
           <meshStandardMaterial map={prints.panel} transparent roughness={0.7} />
         </mesh>
-        <Pressable position={[PLAY.x, PLAY.y, 0]} onPress={play}>
-          <Knob r={PLAY.r} lit={cd?.kind === "project"} />
+        <Pressable position={[PLAY.x, PLAY.y, 0]} onPress={controls.play}>
+          <Knob r={PLAY.r} lit={cd !== null} />
         </Pressable>
-        <Pressable position={[EJECT.x, EJECT.y, 0]} onPress={eject}>
+        <Pressable position={[EJECT.x, EJECT.y, 0]} onPress={controls.eject}>
           <Knob r={EJECT.r} lit={cd !== null} />
         </Pressable>
-        {/* Music controls: dressing until playback exists, so they take no clicks */}
-        {TRANSPORT.map(({ text, x }) => (
-          <group key={text} position={[x, TRANSPORT_Y, 0]}>
+        {TRANSPORT.map(({ text, x, action }) => (
+          <Pressable key={text} position={[x, TRANSPORT_Y, 0]} onPress={controls[action]}>
             <Knob r={0.042} />
-          </group>
+          </Pressable>
         ))}
       </group>
     </group>

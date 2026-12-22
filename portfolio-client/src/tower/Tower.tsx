@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import type { Group } from "three";
 import { cds } from "./cds";
@@ -85,7 +85,7 @@ function Module({ y }: { y: number }) {
   );
 }
 
-export default function Tower({
+function Tower({
   out,
   toggleTray,
   reducedMotion,
@@ -118,3 +118,5 @@ export default function Tower({
     </group>
   );
 }
+
+export default memo(Tower);

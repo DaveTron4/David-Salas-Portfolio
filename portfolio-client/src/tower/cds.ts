@@ -24,8 +24,9 @@ export interface ProjectCd extends CdBase {
 
 export interface MusicCd extends CdBase {
   kind: "music";
-  /** Left out until a song has been picked for this artist. */
-  track?: string;
+  track: string;
+  /** The number after "?i=" in the song's Apple Music link. */
+  appleId: number;
 }
 
 export type Cd = ProjectCd | MusicCd;
@@ -58,7 +59,8 @@ const music = (
   artist: string,
   colors: CdBase["colors"],
   pattern: Pattern,
-  track?: string,
+  track: string,
+  appleId: number,
 ): MusicCd => ({
   kind: "music",
   id: `music-${artist}`,
@@ -67,14 +69,15 @@ const music = (
   colors,
   pattern,
   track,
+  appleId,
 });
 
 /** Top to bottom. Projects carry the color; music stays neutral around them. */
 export const cds: Cd[] = [
-  music("Korn", ["#17171a", "#e9e7e2", "#8a8a8c"], "scan", "Twisted Transistor"),
-  music("Deftones", ["#d8d5ce", "#1b1b1d", "#8f8b84"], "rings", "Be Quiet and Drive (Far Away)"),
-  music("Loathe", ["#3a3e43", "#e4e6e8", "#7d848b"], "halftone"),
-  music("Tame Impala", ["#ebe9e4", "#1b1b1d", "#a9a59d"], "rings"),
+  music("Korn", ["#17171a", "#e9e7e2", "#8a8a8c"], "scan", "Twisted Transistor", 1594715385),
+  music("Deftones", ["#d8d5ce", "#1b1b1d", "#8f8b84"], "rings", "Be Quiet and Drive (Far Away)", 1099843334),
+  music("Loathe", ["#3a3e43", "#e4e6e8", "#7d848b"], "halftone", "Two-Way Mirror", 1487438771),
+  music("Tame Impala", ["#ebe9e4", "#1b1b1d", "#a9a59d"], "rings", "The Less I Know the Better", 1440838488),
   project("1", "ATARLINE", ["#d9481c", "#fff7ef", "#17171a"], "letter"),
   {
     kind: "project",
@@ -93,8 +96,8 @@ export const cds: Cd[] = [
   project("4", "ROOM TO GROW", ["#256b45", "#f3f7f2", "#9ed0a9"], "rings"),
   project("3", "CHECKINAPP", ["#f1efea", "#17171a", "#d9481c"], "grid"),
   project("5", "AR STROKE REHAB", ["#b3122a", "#fff3f1", "#3d0710"], "halftone"),
-  music("Sleep Token", ["#0f0f11", "#d6d2c8", "#55524b"], "letter"),
-  music("The Smiths", ["#8a918d", "#121414", "#3f4542"], "halftone"),
-  music("Sports", ["#efede8", "#1b1b1d", "#9a968e"], "bars"),
-  music("The Marías", ["#2b2022", "#efe5e1", "#7a5c5c"], "scan", "Sienna"),
+  music("Sleep Token", ["#0f0f11", "#d6d2c8", "#55524b"], "letter", "The Summoning", 1669568232),
+  music("The Smiths", ["#8a918d", "#121414", "#3f4542"], "halftone", "There Is a Light That Never Goes Out", 800157892),
+  music("Sports", ["#efede8", "#1b1b1d", "#9a968e"], "bars", "You Are the Right One", 1530670132),
+  music("The Marías", ["#2b2022", "#efe5e1", "#7a5c5c"], "scan", "Sienna", 1733731168),
 ];

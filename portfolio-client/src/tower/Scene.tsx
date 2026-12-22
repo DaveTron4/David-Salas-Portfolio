@@ -7,7 +7,7 @@ import { cds } from "./cds";
 import { ENVIRONMENT_ROTATION, kit } from "./kit";
 import { setCursor } from "./layout";
 import CdItem from "./CdItem";
-import Player from "./Player";
+import Player, { type PlayerControls } from "./Player";
 import Room from "./Room";
 import Tower from "./Tower";
 
@@ -21,8 +21,10 @@ export interface SceneProps {
   toggleTray: (i: number) => void;
   open: (i: number) => void;
   load: (i: number) => void;
-  eject: () => void;
-  play: () => void;
+  controls: PlayerControls;
+  /** Text on the right of the player's display. */
+  readout: string;
+  playing: boolean;
   reducedMotion: boolean;
 }
 
@@ -71,8 +73,9 @@ export default function Scene({
   toggleTray,
   open,
   load,
-  play,
-  eject,
+  controls,
+  readout,
+  playing,
   reducedMotion,
 }: SceneProps) {
   useEffect(() => () => setCursor(""), []);
@@ -89,7 +92,7 @@ export default function Scene({
       <Rig />
       <Room />
       <Tower out={out} toggleTray={toggleTray} reducedMotion={reducedMotion} />
-      <Player loaded={loaded} play={play} eject={eject} />
+      <Player loaded={loaded} controls={controls} readout={readout} />
       {cds.map((cd, i) => (
         <CdItem
           key={cd.id}
@@ -98,6 +101,7 @@ export default function Scene({
           out={out.has(i)}
           active={active === i}
           loaded={loaded === i}
+          playing={loaded === i && playing}
           toggleTray={toggleTray}
           open={open}
           load={load}
