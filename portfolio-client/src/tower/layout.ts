@@ -1,0 +1,55 @@
+import * as THREE from "three";
+import { cds } from "./cds";
+
+/** 1 unit is about 10 cm, so parts keep real-world proportions. */
+export const CASE_W = 1.42;
+export const CASE_H = 1.25;
+export const CASE_T = 0.1;
+
+export const SLOTS = 7;
+export const PITCH = 0.2;
+export const MODULE_H = SLOTS * PITCH + 0.14;
+export const MODULES = Math.ceil(cds.length / SLOTS);
+export const BAY_X = -0.175;
+export const BUTTON_X = 0.71;
+export const FRONT = 0.8;
+export const EJECT = 1.05;
+export const FEET = 0.05;
+
+const UP = new THREE.Vector3(0, 1, 0);
+export const TOWER_POS = new THREE.Vector3(1.3, FEET, 0);
+/** Turned so ejected trays move away from the button column. */
+export const TOWER_YAW = -0.34;
+export const TOWER_Q = new THREE.Quaternion().setFromAxisAngle(UP, TOWER_YAW);
+
+export const PLAYER_POS = new THREE.Vector3(-1.6, 0, 0);
+export const PLAYER_YAW = 0.34;
+export const PLAYER_Q = new THREE.Quaternion().setFromAxisAngle(UP, PLAYER_YAW);
+
+/** Where a disc sits in the player, and the point above it where loading starts. */
+export const DISC_WELL = new THREE.Vector3(0, 1.66, 0.12);
+const inWorld = (v: THREE.Vector3) => v.clone().applyQuaternion(PLAYER_Q).add(PLAYER_POS);
+export const DISC_LOADED = inWorld(DISC_WELL);
+export const DISC_ABOVE = inWorld(DISC_WELL.clone().add(new THREE.Vector3(0, 1.32, 0)));
+
+/** Lays an upright case flat with its spine facing the front of the tower. */
+const LIE_FLAT = new THREE.Quaternion()
+  .setFromEuler(new THREE.Euler(0, 0, -Math.PI / 2))
+  .multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0)))
+  .invert();
+export const HOME_Q = TOWER_Q.clone().multiply(LIE_FLAT);
+
+export const slotY = (i: number) =>
+  (MODULES - 1 - Math.floor(i / SLOTS)) * MODULE_H + 0.07 + (SLOTS - 1 - (i % SLOTS) + 0.5) * PITCH;
+
+export const smooth = (t: number) => t * t * (3 - 2 * t);
+export const approach = (from: number, to: number, step: number) =>
+  from < to ? Math.min(to, from + step) : Math.max(to, from - step);
+
+/** Seconds since the last frame, ignoring the gap after the scene was idle. */
+export const frameStep = (delta: number, reducedMotion: boolean) =>
+  reducedMotion ? 1000 : Math.min(delta, 0.05);
+
+export const setCursor = (cursor: string) => {
+  document.body.style.cursor = cursor;
+};

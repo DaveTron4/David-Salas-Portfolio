@@ -1,15 +1,19 @@
 import { Component, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import "@fontsource/caprasimo";
+import "@fontsource/barlow/400.css";
+import "@fontsource/barlow/600.css";
+import "@fontsource/barlow-condensed/600.css";
+import "@fontsource/barlow-condensed/700.css";
 import "@fontsource/vt323";
-import "@fontsource-variable/dm-sans";
 import "./tower.css";
 import { cds, type Cd } from "./cds";
-import { loadFonts } from "./art";
+import { loadKit } from "./kit";
 import Scene from "./Scene";
 
 const TRAY_MS = 480;
 const RETURN_MS = 1500;
-const DISC_MS = 1800;
+const DISC_MS = 2300;
+/** How long the open case stays up after its disc leaves for the player. */
+const LIFT_MS = 550;
 
 const REDUCED = "(prefers-reduced-motion: reduce)";
 
@@ -24,15 +28,19 @@ function useReducedMotion() {
   return reduced;
 }
 
+const SceneFallback = () => (
+  <p className="tower-fallback">
+    The 3D tower couldn't load in this browser. You can still browse every CD in the list.
+  </p>
+);
+
 /** The list and details still work when the browser can't run WebGL. */
 class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError = () => ({ failed: true });
   render() {
     return this.state.failed ? (
-      <p className="tower-fallback">
-        The 3D tower couldn't load in this browser. You can still browse every CD in the list.
-      </p>
+      <SceneFallback />
     ) : (
       this.props.children
     );
@@ -43,7 +51,7 @@ const projectUrl = (cd: Cd) => (cd.kind === "project" ? (cd.liveUrl ?? cd.github
 
 export default function TowerPage() {
   const reducedMotion = useReducedMotion();
-  const [ready, setReady] = useState(false);
+  const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
   const [out, setOut] = useState<ReadonlySet<number>>(new Set());
   const [active, setActive] = useState<number | null>(null);
   const [loaded, setLoaded] = useState<number | null>(null);
@@ -55,7 +63,10 @@ export default function TowerPage() {
   useEffect(() => {
     const pending = timers.current;
     let mounted = true;
-    loadFonts().then(() => mounted && setReady(true));
+    loadKit().then(
+      () => mounted && setStatus("ready"),
+      () => mounted && setStatus("failed"),
+    );
     document.title = "CD Tower · David Salas";
     return () => {
       mounted = false;
@@ -133,7 +144,7 @@ export default function TowerPage() {
       if (loaded === i) return;
       if (loaded !== null) returnDisc(loaded);
       setLoaded(i);
-      later("open", DISC_MS, () => {
+      later("open", LIFT_MS, () => {
         setActive(null);
         setSelected(null);
         slideInLater(i, RETURN_MS);
@@ -167,7 +178,8 @@ export default function TowerPage() {
   return (
     <main className="tower-page">
       <div className="tower-stage">
-        {ready && (
+        {status === "failed" && <SceneFallback />}
+        {status === "ready" && (
           <SceneBoundary>
             <Scene
               {...{ out, active, loaded, toggleTray, open, load, eject, play, reducedMotion }}

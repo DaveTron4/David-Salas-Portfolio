@@ -1,6 +1,6 @@
 import projects from "../data/projects.json";
 
-export type Pattern = "sun" | "burst" | "boomerang" | "stripes" | "checker" | "orbs";
+export type Pattern = "halftone" | "rings" | "bars" | "grid" | "letter" | "scan";
 
 interface CdBase {
   id: string;
@@ -69,32 +69,32 @@ const music = (
   track,
 });
 
-/** Top to bottom. Projects sit in the middle, at eye level. */
+/** Top to bottom. Projects carry the color; music stays neutral around them. */
 export const cds: Cd[] = [
-  music("Korn", ["#1d1b1c", "#ece4d6", "#b3472f"], "burst", "Twisted Transistor"),
-  music("Deftones", ["#e6dfd0", "#2a2422", "#c98a7d"], "orbs", "Be Quiet and Drive (Far Away)"),
-  music("Loathe", ["#38424c", "#dbe4ea", "#7f95a3"], "stripes"),
-  music("Tame Impala", ["#5b3778", "#ffd9a0", "#e5693c"], "sun"),
-  project("1", "ATARLINE", ["#d6402b", "#fff6e2", "#f0b53c"], "boomerang"),
+  music("Korn", ["#17171a", "#e9e7e2", "#8a8a8c"], "scan", "Twisted Transistor"),
+  music("Deftones", ["#d8d5ce", "#1b1b1d", "#8f8b84"], "rings", "Be Quiet and Drive (Far Away)"),
+  music("Loathe", ["#3a3e43", "#e4e6e8", "#7d848b"], "halftone"),
+  music("Tame Impala", ["#ebe9e4", "#1b1b1d", "#a9a59d"], "rings"),
+  project("1", "ATARLINE", ["#d9481c", "#fff7ef", "#17171a"], "letter"),
   {
     kind: "project",
     id: "project-counterstack",
     spine: "COUNTERSTACK",
     title: "Counterstack",
-    colors: ["#1f8581", "#fff6e2", "#f0b53c"],
-    pattern: "checker",
+    colors: ["#1c46c2", "#f4f6ff", "#0e1f57"],
+    pattern: "grid",
     summary: "Cybersecurity simulation. 1st place, Best Feature at Hacklanta 2026.",
     description:
       "Built with a 4-person team. I developed REST APIs, JWT authentication, PostgreSQL schemas, and a Gemini API endpoint that analyzes simulation results and generates feedback for the user.",
     technologies: ["React", "TypeScript", "Node.js", "Express.js", "PostgreSQL", "Gemini API"],
     githubUrl: "https://github.com/lui-gi/Counterstack",
   },
-  project("2", "LAZYBONES", ["#e2a42b", "#33200f", "#d6402b"], "sun"),
-  project("4", "ROOM TO GROW", ["#6d7932", "#fff6e2", "#e2a42b"], "orbs"),
-  project("3", "CHECKINAPP", ["#2f5da8", "#fff6e2", "#ef8a3c"], "stripes"),
-  project("5", "AR STROKE REHAB", ["#ee8237", "#33200f", "#1f8581"], "burst"),
-  music("Sleep Token", ["#121216", "#c9a45a", "#5c4a27"], "boomerang"),
-  music("The Smiths", ["#7c9884", "#fbf6ea", "#38493d"], "stripes"),
-  music("Sports", ["#d96f8f", "#fff6e2", "#f3c14b"], "checker"),
-  music("The Marías", ["#8a1f2c", "#ffe7db", "#d9683f"], "sun", "Sienna"),
+  project("2", "LAZYBONES", ["#efb310", "#17171a", "#17171a"], "bars"),
+  project("4", "ROOM TO GROW", ["#256b45", "#f3f7f2", "#9ed0a9"], "rings"),
+  project("3", "CHECKINAPP", ["#f1efea", "#17171a", "#d9481c"], "grid"),
+  project("5", "AR STROKE REHAB", ["#b3122a", "#fff3f1", "#3d0710"], "halftone"),
+  music("Sleep Token", ["#0f0f11", "#d6d2c8", "#55524b"], "letter"),
+  music("The Smiths", ["#8a918d", "#121414", "#3f4542"], "halftone"),
+  music("Sports", ["#efede8", "#1b1b1d", "#9a968e"], "bars"),
+  music("The Marías", ["#2b2022", "#efe5e1", "#7a5c5c"], "scan", "Sienna"),
 ];
