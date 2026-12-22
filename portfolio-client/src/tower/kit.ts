@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { EXRLoader } from "three/examples/jsm/loaders/EXRLoader.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { toCreasedNormals } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { brushedTexture, CONCRETE_TILE, concreteTexture, loadFonts, marbleTexture, potTexture, ribTexture, woodTexture, wornPaintTexture } from "./art";
+import { brushedTexture, loadFonts, marbleTexture, potTexture, ribTexture, wornPaintTexture } from "./art";
 
 /** Shared materials. Filled once by loadKit(), before the scene mounts. */
 export interface Kit {
@@ -53,6 +53,10 @@ let loading: Promise<void> | undefined;
 
 export const loadKit = () => (loading ??= build());
 
+/** Scene units one repeat of the scans covers on the 64 x 22 wall and 64 x 50 floor in Room. */
+const WALL_TILE = 12.8;
+const FLOOR_TILE = 14;
+
 /** Turns the daylight in the reflections into lamplight. */
 function warm({ image: { data } }: THREE.DataTexture) {
   const { fromHalfFloat, toHalfFloat } = THREE.DataUtils;
@@ -67,15 +71,18 @@ function warm({ image: { data } }: THREE.DataTexture) {
 
 async function build() {
   const textures = new THREE.TextureLoader();
-  const [environment, concreteNormal, grainNormal, woodNormal, leather, clay] = await Promise.all([
-    new EXRLoader().loadAsync("/tower/warehouse.exr"),
-    textures.loadAsync("/tower/concrete-normal.webp"),
-    textures.loadAsync("/tower/grain-normal.webp"),
-    textures.loadAsync("/tower/wood-normal.webp"),
-    textures.loadAsync("/tower/leather-normal.webp"),
-    textures.loadAsync("/tower/clay-normal.webp"),
-    loadFonts(),
-  ]);
+  const load = (name: string) => textures.loadAsync(`/tower/${name}.webp`);
+  const [environment, [grainNormal, woodNormal, leather, clay], [wall, wallNormal], [walnut, walnutNormal, walnutRough], [parquet, parquetNormal, parquetRough], rosewood] =
+    await Promise.all([
+      new EXRLoader().loadAsync("/tower/warehouse.exr"),
+      Promise.all(["grain-normal", "wood-normal", "leather-normal", "clay-normal"].map(load)),
+      Promise.all(["wall-color", "wall-normal"].map(load)),
+      Promise.all(["walnut-color", "walnut-normal", "walnut-rough"].map(load)),
+      Promise.all(["parquet-color", "parquet-normal", "parquet-rough"].map(load)),
+      load("rosewood-color"),
+      loadFonts(),
+    ]);
+  for (const photo of [wall, walnut, parquet, rosewood]) photo.colorSpace = THREE.SRGBColorSpace;
   environment.mapping = THREE.EquirectangularReflectionMapping;
   warm(environment);
 
@@ -100,13 +107,6 @@ async function build() {
       normalMap: grain,
       normalScale: new THREE.Vector2(0.35, 0.35),
       ...options,
-    });
-  const wood = (map: THREE.Texture, normal: THREE.Texture, roughness: number) =>
-    new THREE.MeshStandardMaterial({
-      map,
-      normalMap: normal,
-      normalScale: new THREE.Vector2(0.25, 0.25),
-      roughness,
     });
   // Only reflections are added on top of what is behind, which reads as clear plastic or glass.
   const glass = new THREE.MeshStandardMaterial({
@@ -163,20 +163,43 @@ async function build() {
     caseGlass,
     glassEdge: new THREE.MeshStandardMaterial({ color: "#8fc4bb", roughness: 0.15, transparent: true, opacity: 0.7 }),
     // Grain runs up the player's sides and along the shelf.
-    playerWood: wood(tile(woodTexture("#74452a", 1), 0.35, 0.9, Math.PI / 2), tile(woodNormal, 1.2, 0.6), 0.48),
-    shelfWood: wood(tile(woodTexture("#5b3a22", 3), 0.2, 0.34), tile(woodNormal, 0.5, 0.3, Math.PI / 2), 0.55),
+    playerWood: new THREE.MeshPhysicalMaterial({
+      map: tile(rosewood, 0.3, 0.3),
+      normalMap: tile(woodNormal, 0.6, 1.2, Math.PI / 2),
+      normalScale: new THREE.Vector2(0.15, 0.15),
+      roughness: 0.5,
+      clearcoat: 0.35,
+      clearcoatRoughness: 0.3,
+    }),
+    shelfWood: new THREE.MeshStandardMaterial({
+      color: new THREE.Color(1.6, 1.55, 1.5),
+      map: tile(walnut, 0.14, 0.14),
+      normalMap: tile(walnutNormal, 0.14, 0.14),
+      normalScale: new THREE.Vector2(2, 2),
+      roughnessMap: tile(walnutRough, 0.14, 0.14),
+      roughness: 0.7,
+    }),
     concrete: new THREE.MeshStandardMaterial({
-      // Sized for the 64 x 22 wall in Room
-      map: tile(concreteTexture(), 64 / CONCRETE_TILE, 22 / CONCRETE_TILE),
-      normalMap: tile(concreteNormal, 19, 6.6),
-      normalScale: new THREE.Vector2(0.5, 0.5),
-      roughness: 0.92,
+      // The scan is four formwork panels wide. The tint takes out its green cast.
+      color: new THREE.Color(0.98, 1.1, 1.6),
+      map: tile(wall, 64 / WALL_TILE, 22 / WALL_TILE),
+      normalMap: tile(wallNormal, 64 / WALL_TILE, 22 / WALL_TILE),
+      normalScale: new THREE.Vector2(2.5, 2.5),
+      roughness: 0.9,
     }),
     letters: plastic("#1d1e20", { roughness: 0.38, metalness: 0.75, envMapIntensity: 1.4 }),
     lockerRed: plastic("#b3201c", { map: paint, roughness: 0.38, metalness: 0.1 }),
     lockerBlue: plastic("#2c66a3", { map: paint, roughness: 0.4, metalness: 0.15 }),
     lockerInside: plastic("#5b5f61", { roughness: 0.6, metalness: 0.2 }),
-    floor: wood(tile(woodTexture("#8a5c38", 7), 9, 6), tile(woodNormal, 20, 14), 0.5),
+    floor: new THREE.MeshStandardMaterial({
+      color: "#e2c4a6",
+      map: tile(parquet, 64 / FLOOR_TILE, 50 / FLOOR_TILE),
+      normalMap: tile(parquetNormal, 64 / FLOOR_TILE, 50 / FLOOR_TILE),
+      normalScale: new THREE.Vector2(1.2, 1.2),
+      // The scan is of polished wood; this one is waxed
+      roughnessMap: tile(parquetRough, 64 / FLOOR_TILE, 50 / FLOOR_TILE),
+      roughness: 4.2,
+    }),
     stem: new THREE.MeshStandardMaterial({ color: "#5d7a3c", roughness: 0.7 }),
     silver: new THREE.MeshStandardMaterial({ color: "#d9d6d0", metalness: 1, roughness: 0.24, envMapIntensity: 1.3 }),
     nickel: new THREE.MeshStandardMaterial({ color: "#c9c0b4", metalness: 1, roughness: 0.2, envMapIntensity: 1.5 }),

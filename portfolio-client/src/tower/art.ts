@@ -230,46 +230,6 @@ export function noise(g: Ctx, w: number, h: number, cellsX: number, cellsY: numb
   g.restore();
 }
 
-/** Side of the square the concrete texture covers: four formwork panels. */
-export const CONCRETE_TILE = 12.8;
-const PANEL = CONCRETE_TILE / 4;
-
-/** Poured concrete with formwork seams and tie holes. Repeats at the seams. */
-export const concreteTexture = () =>
-  canvasTexture(2560, 2560, (g, w, h) => {
-    g.fillStyle = "#99979a";
-    g.fillRect(0, 0, w, h);
-    noise(g, w, h, 7, 7, 0.2);
-    noise(g, w, h, 23, 13, 0.09);
-    noise(g, w, h, 100, 100, 0.05);
-    noise(g, w, h, 440, 440, 0.07);
-    noise(g, w, h, 1280, 1280, 0.12);
-    const unit = w / CONCRETE_TILE;
-    const seam = (x: number, y: number, sw: number, sh: number) => {
-      g.fillStyle = "rgba(38,32,26,.5)";
-      g.fillRect(x, y, sw, sh);
-      g.fillStyle = "rgba(255,248,235,.12)";
-      g.fillRect(x + (sw < sh ? sw : 0), y + (sw < sh ? 0 : sh), sw, sh);
-    };
-    for (let i = 0; i < 4; i++) {
-      seam(i * PANEL * unit, 0, 4, h);
-      seam(0, i * PANEL * unit, w, 4);
-    }
-    for (let i = 0; i < 4; i++)
-      for (let k = 0; k < 4; k++)
-        for (const dx of [0.45, 2.75])
-          for (const dy of [0.95, 2.25]) {
-            const [cx, cy, r] = [(i * PANEL + dx) * unit, (k * PANEL + dy) * unit, unit * 0.055];
-            const hole = g.createRadialGradient(cx, cy, r * 0.3, cx, cy, r);
-            hole.addColorStop(0, "#241f1a");
-            hole.addColorStop(0.85, "#4f473f");
-            hole.addColorStop(1, "rgba(79,71,63,0)");
-            g.fillStyle = hole;
-            circle(g, cx, cy, r);
-            g.fill();
-          }
-  });
-
 /** Worn enamel: faint blotches, scuffs and scratches, multiplied over the paint color. */
 export const wornPaintTexture = () =>
   canvasTexture(1024, 1024, (g, w, h) => {
@@ -287,39 +247,6 @@ export const wornPaintTexture = () =>
       g.lineTo(x + Math.cos(turn) * length, y + Math.sin(turn) * length);
       g.stroke();
     }
-  });
-
-export const woodTexture = (base: string, planks: number) =>
-  canvasTexture(2048, 1024, (g, w, h) => {
-    const plank = h / planks;
-    for (let p = 0; p < planks; p++) {
-      const top = p * plank;
-      g.save();
-      g.beginPath();
-      g.rect(0, top, w, plank);
-      g.clip();
-      g.fillStyle = base;
-      g.fillRect(0, top, w, plank);
-      g.fillStyle = `rgba(0,0,0,${Math.random() * 0.18})`;
-      g.fillRect(0, top, w, plank);
-      const center = top + plank * (0.2 + Math.random() * 0.6);
-      for (let i = 0; i < 260; i++) {
-        const offset = (Math.random() - 0.5) * plank * 1.4;
-        const bend = plank * 0.12 * Math.sign(offset) * Math.exp(-Math.abs(offset) / (plank * 0.3));
-        g.strokeStyle = Math.random() < 0.62 ? "rgba(28,14,6,1)" : "rgba(214,160,104,1)";
-        g.globalAlpha = 0.04 + Math.random() * 0.13;
-        g.lineWidth = 0.5 + Math.random() * 2;
-        g.beginPath();
-        g.moveTo(0, center + offset);
-        g.bezierCurveTo(w * 0.35, center + offset + bend, w * 0.55, center + offset + bend, w, center + offset);
-        g.stroke();
-      }
-      g.globalAlpha = 0.8;
-      g.fillStyle = "#0d0805";
-      if (planks > 1) g.fillRect(0, top, w, 3);
-      g.restore();
-    }
-    noise(g, w, h, 1024, 60, 0.2);
   });
 
 /** Fine horizontal scratches, used as roughness for brushed metal. */
