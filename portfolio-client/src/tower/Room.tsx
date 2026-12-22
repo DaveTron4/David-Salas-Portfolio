@@ -1,7 +1,7 @@
 import { memo, useEffect, useMemo, type RefObject } from "react";
 import * as THREE from "three";
 import { kit } from "./kit";
-import { BOARD, CEILING_LAMPS, DESK_X, FLOOR_D, FLOOR_Y, LOCKERS_X, ROOM_W, ROOM_X, shadowIn, TRACK, WALL_H, WALL_Z, type Zone } from "./layout";
+import { BOARD, CEILING_LAMPS, FLOOR_D, FLOOR_Y, LOCKERS_X, ROOM_W, ROOM_X, TRACK, WALL_H, WALL_Z } from "./layout";
 import { mergeRods } from "./merge";
 import Row from "./Books";
 import { Candle, Vase, WallShelf } from "./Decor";
@@ -10,47 +10,6 @@ import Part from "./Part";
 import Plant from "./Plants";
 import { posterTexture, type Print } from "./posters";
 import TravelingLights from "./TravelingLights";
-
-/** Overhead spotlight on a dimmer, aimed at one part of the room. */
-function Downlight({
-  zone,
-  from,
-  to,
-  angle,
-  intensity,
-  detail,
-}: {
-  zone: Zone;
-  from: [number, number, number];
-  to: [number, number, number];
-  angle: number;
-  intensity: number;
-  detail: number;
-}) {
-  const target = useMemo(() => new THREE.Object3D(), []);
-  const ref = useMemo(() => shadowIn(zone), [zone]);
-  return (
-    <>
-      <primitive object={target} position={to} />
-      <spotLight
-        ref={ref}
-        target={target}
-        color="#ffc592"
-        position={from}
-        angle={angle}
-        penumbra={1}
-        intensity={intensity}
-        decay={1.6}
-        castShadow
-        shadow-mapSize={[detail, detail]}
-        shadow-camera-near={0.4}
-        shadow-radius={8}
-        shadow-normalBias={0.03}
-        shadow-bias={-0.0004}
-      />
-    </>
-  );
-}
 
 function Poster({ print, position: [x, y], height, frame = "black" }: { print: Print; position: [number, number]; height: number; frame?: "black" | "wood" }) {
   const texture = useMemo(() => posterTexture(print), [print]);
@@ -102,8 +61,6 @@ function Room({ stacked, progress }: { stacked: boolean; progress: RefObject<num
       {/* Just enough to keep the corners from going black. The lamps do the rest. */}
       <hemisphereLight args={["#ffcf9e", "#4a2d1a", 0.2]} />
       <TravelingLights progress={progress} stacked={stacked} detail={detail} />
-      <Downlight key={`station${detail}`} zone="station" from={[-1.2, 8.6, 8]} to={[0.1, 0.8, -0.4]} angle={0.5} intensity={75} detail={detail} />
-      <Downlight key={`lockers${detail}`} zone="lockers" from={[LOCKERS_X + 3.4, 10.5, 12.5]} to={[LOCKERS_X + 5, 0.2, 0]} angle={0.62} intensity={215} detail={detail} />
       <mesh position={[ROOM_X, FLOOR_Y + WALL_H / 2, WALL_Z]} material={kit.concrete} receiveShadow>
         <planeGeometry args={[ROOM_W, WALL_H]} />
       </mesh>
@@ -112,9 +69,9 @@ function Room({ stacked, progress }: { stacked: boolean; progress: RefObject<num
       </mesh>
       <Part size={[ROOM_W, 0.55, 0.12]} bevel={0.02} position={[ROOM_X, FLOOR_Y + 0.27, WALL_Z + 0.06]} material={kit.blackSteel} />
 
-      {CEILING_LAMPS[stacked ? "stacked" : "wide"].map((position, i) => (
-        // The first one's light is in TravelingLights
-        <Pendant key={position.x} position={position} light={i ? 5 : 0} />
+      {CEILING_LAMPS[stacked ? "stacked" : "wide"].map((position) => (
+        // Their light is in TravelingLights
+        <Pendant key={position.x} position={position} />
       ))}
       {OVER_LOCKERS.map((position) => (
         <Pendant key={position.x} position={position} />
@@ -154,12 +111,8 @@ function Room({ stacked, progress }: { stacked: boolean; progress: RefObject<num
       <Plant kind="monstera" seed={11} size={3.3} count={15} pot={[0.9, 1.5, "#d9d2c3"]} position={[LOCKERS_X + 13.1, FLOOR_Y, -0.2]} />
       <ArcLamp position={[LOCKERS_X + 14.7, FLOOR_Y, -1.1]} />
 
-      {/* Around the desk */}
+      {/* In front of the corkboard */}
       <TrackLight from={[BOARD.x - 3.4, TRACK.y, TRACK.z]} to={[BOARD.x + 3.4, TRACK.y, TRACK.z]} heads={TRACK_HEADS} />
-      <WallShelf x={DESK_X + 5.6} y={3.6} width={3}>
-        <Plant kind="pothos" seed={45} size={1.2} count={13} drop={2} pot={[0.42, 0.6, "#b5583a"]} position={[-0.85, 0, 0.05]} />
-        <Row from={-0.2} to={1.1} y={0} z={-0.05} height={1} depth={0.8} thickness={0.15} seed={71} />
-      </WallShelf>
     </>
   );
 }

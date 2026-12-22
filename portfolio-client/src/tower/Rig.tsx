@@ -80,10 +80,9 @@ export default function Rig({
       [-9, 1.5],
     );
     const about = facing(new THREE.Vector3(BOARD.x, BOARD.y - (inset.bottom ? 0.75 : 0.45), WALL_Z), BOARD.w + 0.7, inset.bottom ? 4.4 : 5.6, [-1.8, -0.6]);
-    // On phones just the computer and the telephone fit.
     const contact = inset.bottom
-      ? facing(new THREE.Vector3(DESK_X + 0.75, 1.35, 0), 6, 4.6, [1, 2.6])
-      : facing(new THREE.Vector3(DESK_X - 0.1, 1.2, 0), 9, 5.6, [1.5, 3]);
+      ? facing(new THREE.Vector3(DESK_X, 3.3, 0), 10.4, 9.6, [1, 5.2])
+      : facing(new THREE.Vector3(DESK_X, 3.25, 0), 14.8, 14, [1.5, 6.2]);
     return {
       shots: [{ position: introCamera, target: introTarget }, station, lockers, about, contact],
       // Off to the left a little, to keep the swung-open door in view.

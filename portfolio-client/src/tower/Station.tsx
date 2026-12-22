@@ -1,5 +1,4 @@
 import { memo, useEffect, useMemo } from "react";
-import * as THREE from "three";
 import { dialTexture } from "./art";
 import { kit } from "./kit";
 import { FLOOR_Y } from "./layout";
@@ -8,6 +7,7 @@ import Part from "./Part";
 import Plant from "./Plants";
 import { Book } from "./Props";
 import Row from "./Books";
+import Speaker from "./Speaker";
 import { StarOrb, StrawHat, WallShelf } from "./Decor";
 import { BubbleLamp, MushroomLamp } from "./Lamps";
 
@@ -59,36 +59,6 @@ function Rack() {
       <mesh geometry={posts} material={kit.silver} castShadow receiveShadow />
       <Part size={[HALF_W * 2 + 0.35, 0.22, 3.85]} bevel={0.03} position={[0, -0.11, -0.45]} material={kit.shelfWood} />
     </>
-  );
-}
-
-const CONE = [[0.3, -0.1], [0.62, 0], [0.86, 0.09], [0.9, 0.13], [0.96, 0.15], [1.04, 0.12], [1.1, 0.05]].map(([x, y]) => new THREE.Vector2(x, y));
-
-function Speaker({ x }: { x: number }) {
-  return (
-    <group position={[x, MIDDLE_Y + 0.04, -0.2]} rotation-y={x < 0 ? 0.12 : -0.12}>
-      <Part size={[1.3, 2, 1.25]} bevel={0.03} position={[0, 1, 0]} material={kit.vinyl} />
-      <Part size={[1.2, 1.9, 0.03]} bevel={0.012} position={[0, 1, 0.63]} material={kit.playerWood} />
-      {([[0.72, 0.42], [1.5, 0.18]] as const).map(([y, r]) => (
-        <group key={y} position={[0, y, 0.645]} rotation-x={Math.PI / 2} scale={r}>
-          {/* Cone inside a rubber surround, then the trim ring */}
-          <mesh material={kit.cone}>
-            <latheGeometry args={[CONE, 64]} />
-          </mesh>
-          <mesh rotation-x={Math.PI / 2} material={kit.nickel}>
-            <torusGeometry args={[1.13, 0.035, 12, 72]} />
-          </mesh>
-          <mesh position-y={-0.08} scale={[1, 0.5, 1]} material={kit.blackPlastic}>
-            <sphereGeometry args={[0.33, 32, 16]} />
-          </mesh>
-          {[0.4, 1.97, 3.54, 5.11].map((a) => (
-            <mesh key={a} position={[Math.cos(a) * 1.26, 0.03, Math.sin(a) * 1.26]} material={kit.nickel}>
-              <cylinderGeometry args={[0.05, 0.05, 0.05, 6]} />
-            </mesh>
-          ))}
-        </group>
-      ))}
-    </group>
   );
 }
 
@@ -147,8 +117,8 @@ function Station({ stacked }: { stacked: boolean }) {
       </WallShelf>
       <StarOrb position={[3.1, 0, 0.75]} />
       <StrawHat position={[1, LOWER_Y + 1.3, -0.3]} />
-      <Speaker x={-3.45} />
-      <Speaker x={3.45} />
+      <Speaker position={[-3.45, MIDDLE_Y + 0.04, -0.2]} turn={0.12} />
+      <Speaker position={[3.45, MIDDLE_Y + 0.04, -0.2]} turn={-0.12} />
       <Decks />
       <Row from={1.25} to={2.5} y={MIDDLE_Y + 0.04} z={-0.2} height={1.55} depth={1.1} thickness={0.17} seed={8} />
       <Row kind="records" from={-4.2} to={-0.6} y={LOWER_Y + 0.04} z={-0.4} height={2} depth={2} thickness={0.055} seed={12} />

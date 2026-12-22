@@ -147,7 +147,7 @@ export const PINNED: Pinned[] = [
       g.fillRect(0, 0, w, h * 0.42);
       write(g, "SHPE AT GEORGIA STATE", w / 2, h * 0.355, h * 0.15, "#f5f1e7", TYPE);
       write(g, "David Salas", w / 2, h * 0.71, h * 0.28, "#26211d");
-      write(g, "SOFTWARE DEVELOPMENT LEAD", w / 2, h * 0.89, h * 0.125, "#17466b", TYPE);
+      write(g, "SOFTWARE DEVELOPMENT LEAD", w / 2, h * 0.89, h * 0.112, "#17466b", TYPE);
       grain(g, w, h);
     },
   },

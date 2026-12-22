@@ -37,8 +37,8 @@ export interface SceneProps {
   /** Locker that is open in the experience section. */
   openJob: number | null;
   toggleJob: (i: number) => void;
-  /** Whether the phone on the desk is picked up. */
-  offHook: boolean;
+  /** Whether the phone on the desk says the address was copied. */
+  copied: boolean;
   onPhone: () => void;
 }
 
@@ -85,7 +85,7 @@ export default function Scene({
   stacked,
   openJob,
   toggleJob,
-  offHook,
+  copied,
   onPhone,
 }: SceneProps) {
   useEffect(() => () => setCursor(""), []);
@@ -100,7 +100,7 @@ export default function Scene({
         gl.debug.checkShaderErrors = import.meta.env.DEV;
       }}
       role="img"
-      aria-label="A warm room with a concrete wall. The name David Salas hangs in steel letters under caged lamps. Below it, a CD tower and CD player stand on a wire rack with a walnut top, among books, plants and posters. To the right are tall red and blue lockers covered in stickers, then a corkboard about David above a desk with a rotary phone and an old computer. Use the lists beside the scene to operate it by keyboard."
+      aria-label="A warm room with a concrete wall. The name David Salas hangs in steel letters under caged lamps. Below it, a CD tower and CD player stand on a wire rack with a walnut top, among books, plants and posters. To the right are tall red and blue lockers covered in stickers, then a corkboard about David and a walnut desk with a monitor, speakers and a leather chair under shelves of plants and books. Use the lists beside the scene to operate it by keyboard."
     >
       <color attach="background" args={["#150e09"]} />
       <Rig progress={progress} inset={inset} stacked={stacked} openJob={openJob} reducedMotion={reducedMotion} />
@@ -109,7 +109,7 @@ export default function Scene({
       <Station stacked={stacked} />
       <Lockers openJob={openJob} onToggle={toggleJob} reducedMotion={reducedMotion} />
       <Board />
-      <Desk offHook={offHook} onPhone={onPhone} reducedMotion={reducedMotion} />
+      <Desk copied={copied} onPhone={onPhone} />
       <Letters stacked={stacked} />
       <Tower out={out} toggleTray={toggleTray} reducedMotion={reducedMotion} />
       <Player loaded={loaded} controls={controls} readout={readout} />

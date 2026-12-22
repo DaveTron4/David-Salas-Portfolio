@@ -6,7 +6,7 @@ export default function ContactPanel({ copied, onCopy }: { copied: Copied; onCop
   return (
     <aside className="tower-panel contact-panel">
       <h2>Say hello</h2>
-      <p>Email me, or pick up the phone to copy my address.</p>
+      <p>Email me, or tap the phone on the desk to copy my address.</p>
       <p className="contact-email">{EMAIL}</p>
       <div className="tower-actions">
         <a className="tower-primary" href={email.href}>

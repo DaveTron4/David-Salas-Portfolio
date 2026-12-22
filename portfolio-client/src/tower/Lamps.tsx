@@ -168,7 +168,7 @@ export function ArcLamp({ position }: { position: Position }) {
 const BULB = [...arc(0, -0.09, 0.215, 0.21, -Math.PI / 2, 0.3, 16), [0.18, 0.06], [0.145, 0.15], [0.115, 0.22], [0.1, 0.28]] as const;
 
 /** Cage pendant with a filament bulb on a dimmer. The origin is the middle of the bulb. */
-export function Pendant({ position, light = 0 }: { position: THREE.Vector3; light?: number }) {
+export function Pendant({ position }: { position: THREE.Vector3 }) {
   const bulb = useLathe(BULB, 40);
   const { cage, filament } = useMemo(() => {
     const rods: Parameters<typeof mergeRods>[0] = [];
@@ -209,52 +209,68 @@ export function Pendant({ position, light = 0 }: { position: THREE.Vector3; ligh
       <mesh geometry={filament}>
         <meshBasicMaterial color={[4.2, 1.9, 0.5]} />
       </mesh>
-      {light > 0 && <pointLight color="#ffa050" intensity={light} distance={9} decay={1.8} />}
     </group>
   );
 }
 
-/** Cone of folded paper-thin cloth. */
-function pleats(top: number, bottom: number, height: number, folds: number) {
-  const geometry = new THREE.CylinderGeometry(top, bottom, height, folds * 4, 1, true);
-  const { position } = geometry.attributes;
-  for (let i = 0; i < position.count; i++) {
-    const k = 1 + 0.035 * [0, 1, 0, -1][i % (folds * 4 + 1) % 4];
-    position.setX(i, position.getX(i) * k);
-    position.setZ(i, position.getZ(i) * k);
-  }
-  geometry.computeVertexNormals();
-  return geometry;
-}
-const PLEAT_GLOW = ["#ffd08a", "#ffc676", "#f7ab55", "#d98436"];
+const SHADE = [[0.13, 0.34], [0.17, 0.32], [0.2, 0.1], [0.3, -0.06], [0.52, -0.3], [0.68, -0.62]] as const;
+const LINING = [[0.17, 0.08], [0.28, -0.08], [0.5, -0.31], [0.66, -0.61]] as const;
+/** From the foot of the lamp: elbow, wrist and the way the head points. */
+const ELBOW: Position = [0.35, 2.7, -0.25];
+const WRIST: Position = [-1.05, 4.2, 0.45];
+const HEAD_TILT = 0.42;
 
-/** Pleated shade on a stack of chrome balls. Its light is in TravelingLights. */
-export function PleatedLamp({ position }: { position: Position }) {
-  const shade = useMemo(() => pleats(0.62, 1.2, 1.15, 56), []);
-  const glow = useMemo(() => glowTexture(PLEAT_GLOW), []);
-  useEffect(
-    () => () => {
-      shade.dispose();
-      glow.dispose();
-    },
-    [shade, glow],
-  );
+/** Black metal desk lamp on two arms. Its beam is in TravelingLights. */
+export function TaskLamp({ position }: { position: Position }) {
+  const shade = useLathe(SHADE, 56);
+  const lining = useLathe(LINING, 56);
+  const arms = useMemo(() => {
+    const beside = ([x, y, z]: Position, d: number): Position => [x, y, z + d];
+    return mergeRods(
+      [
+        { from: [0, 0.1, 0], to: [0, 0.4, 0], r: 0.09 },
+        ...[-0.07, 0.07].flatMap((d) => [
+          { from: beside([0, 0.35, 0], d), to: beside(ELBOW, d), r: 0.035 },
+          { from: beside(ELBOW, d), to: beside(WRIST, d), r: 0.035 },
+        ]),
+        // Pins through the joints
+        ...[[0, 0.35, 0] as Position, ELBOW, WRIST].map((p) => ({ from: beside(p, -0.13), to: beside(p, 0.13), r: 0.075 })),
+      ],
+      16,
+    );
+  }, []);
+  useEffect(() => () => arms.dispose(), [arms]);
   return (
     <group position={position}>
-      <mesh position-y={0.05} material={kit.nickel} castShadow receiveShadow>
-        <cylinderGeometry args={[0.5, 0.54, 0.1, 64]} />
+      <mesh position-y={0.06} material={kit.blackSteel} castShadow receiveShadow>
+        <cylinderGeometry args={[0.62, 0.65, 0.12, 64]} />
       </mesh>
-      {[0.36, 0.87, 1.34].map((y, i) => (
-        <mesh key={y} position-y={y} material={kit.nickel} castShadow>
-          <sphereGeometry args={[0.29 - i * 0.025, 48, 32]} />
+      <mesh geometry={arms} material={kit.blackSteel} castShadow />
+      <group position={[WRIST[0], WRIST[1] - 0.2, WRIST[2]]} rotation-z={-HEAD_TILT}>
+        <mesh geometry={shade} castShadow>
+          <meshPhysicalMaterial color="#121213" roughness={0.35} clearcoat={0.6} clearcoatRoughness={0.2} side={THREE.DoubleSide} />
         </mesh>
-      ))}
-      <mesh position-y={1.9} material={kit.nickel}>
-        <cylinderGeometry args={[0.04, 0.04, 1, 16]} />
-      </mesh>
-      <mesh geometry={shade} position-y={2.2}>
-        <meshStandardMaterial color="#e9cfa2" emissive="#ffffff" emissiveMap={glow} emissiveIntensity={0.8} roughness={0.9} side={THREE.DoubleSide} />
-      </mesh>
+        <mesh geometry={lining}>
+          <meshBasicMaterial color={[1.5, 0.95, 0.5]} side={THREE.DoubleSide} />
+        </mesh>
+        <mesh position-y={-0.3}>
+          <sphereGeometry args={[0.17, 24, 20]} />
+          <meshBasicMaterial color={[4.5, 3, 1.5]} />
+        </mesh>
+      </group>
+    </group>
+  );
+}
+
+const GLOW_DOME = [...arc(0, 0.72, 0.68, 0.52, -0.25, Math.PI / 2, 20)] as const;
+const DOME_LIGHT = ["#ffe2a0", "#ffd27a", "#f9bb52", "#eda43c"];
+
+/** Small lamp all of milky yellow glass. Its light is in TravelingLights. */
+export function GlowLamp({ position }: { position: Position }) {
+  return (
+    <group position={position}>
+      <GlowingGlass points={[[0.36, 0], [0.34, 0.1], [0.24, 0.3], [0.22, 0.62]]} color="#e9b558" stops={DOME_LIGHT} strength={0.7} />
+      <GlowingGlass points={GLOW_DOME} color="#e9b558" stops={DOME_LIGHT} strength={0.95} />
     </group>
   );
 }

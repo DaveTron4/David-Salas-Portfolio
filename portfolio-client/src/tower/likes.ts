@@ -67,6 +67,32 @@ const star = (g: Ctx, x: number, y: number, r: number, color: string) =>
     return [x + Math.cos(a) * r * (i % 2 ? 0.4 : 1), y + Math.sin(a) * r * (i % 2 ? 0.4 : 1)];
   }));
 
+/** Pale horned mask in a box 100 wide and 131 tall. */
+export const drawMask = (g: Ctx) => {
+  g.fillStyle = "#f1eee6";
+  g.beginPath();
+  g.moveTo(50, 118);
+  g.bezierCurveTo(22, 116, 16, 92, 20, 68);
+  g.bezierCurveTo(4, 50, 8, 22, 26, 12);
+  g.bezierCurveTo(20, 30, 28, 44, 40, 49);
+  g.quadraticCurveTo(50, 46, 60, 49);
+  g.bezierCurveTo(72, 44, 80, 30, 74, 12);
+  g.bezierCurveTo(92, 22, 96, 50, 80, 68);
+  g.bezierCurveTo(84, 92, 78, 116, 50, 118);
+  g.fill();
+  g.fillStyle = "#0d0f16";
+  for (const s of [-1, 1]) {
+    g.beginPath();
+    g.ellipse(50 + s * 17, 84, 10, 15, s * 0.2, 0, 7);
+    g.fill();
+  }
+  g.strokeStyle = "#0d0f16";
+  g.lineWidth = 2;
+  g.beginPath();
+  [[62, 49], [58, 57], [63, 62], [59, 70]].forEach(([x, y]) => g.lineTo(x, y));
+  g.stroke();
+};
+
 export const LIKES: Item[] = [
   // League of Legends: blue crystal in a gold setting
   { w: 0.85, h: 0.95, draw: unit((g) => {
@@ -85,28 +111,7 @@ export const LIKES: Item[] = [
     g.beginPath();
     g.roundRect(0, 0, 100, 132, 18);
     g.fill();
-    g.fillStyle = "#f1eee6";
-    g.beginPath();
-    g.moveTo(50, 118);
-    g.bezierCurveTo(22, 116, 16, 92, 20, 68);
-    g.bezierCurveTo(4, 50, 8, 22, 26, 12);
-    g.bezierCurveTo(20, 30, 28, 44, 40, 49);
-    g.quadraticCurveTo(50, 46, 60, 49);
-    g.bezierCurveTo(72, 44, 80, 30, 74, 12);
-    g.bezierCurveTo(92, 22, 96, 50, 80, 68);
-    g.bezierCurveTo(84, 92, 78, 116, 50, 118);
-    g.fill();
-    g.fillStyle = "#0d0f16";
-    for (const s of [-1, 1]) {
-      g.beginPath();
-      g.ellipse(50 + s * 17, 84, 10, 15, s * 0.2, 0, 7);
-      g.fill();
-    }
-    g.strokeStyle = "#0d0f16";
-    g.lineWidth = 2;
-    g.beginPath();
-    [[62, 49], [58, 57], [63, 62], [59, 70]].forEach(([x, y]) => g.lineTo(x, y));
-    g.stroke();
+    drawMask(g);
   }) },
   // Minecraft: grass block
   { w: 0.85, h: 0.95, draw: unit((g) => {

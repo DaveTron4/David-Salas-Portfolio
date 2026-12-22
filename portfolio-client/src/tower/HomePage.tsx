@@ -24,8 +24,8 @@ const DISC_MS = 2300;
 /** How long the open case stays up after its disc leaves for the player. */
 const LIFT_MS = 550;
 
-/** How long the phone stays picked up after it copies the address. */
-const OFF_HOOK_MS = 5000;
+/** How long the phone and button say that the address was copied. */
+const COPIED_MS = 5000;
 /** Number of the last section, counting the intro as 0. */
 const LAST = 4;
 
@@ -287,7 +287,7 @@ export default function HomePage() {
     };
   }, [reducedMotion]);
 
-  // Tidy up on the way out: put the open case back, close the open locker, hang up the phone.
+  // Tidy up on the way out: put the open case back, close the open locker, reset the phone.
   const [left, setLeft] = useState(section);
   if (left !== section) {
     setLeft(section);
@@ -303,13 +303,13 @@ export default function HomePage() {
 
   const copyEmail = useCallback(() => {
     settle("contact");
-    const hangUp = () => {
+    const reset = () => {
       window.clearTimeout(timers.current.get("phone"));
-      timers.current.set("phone", window.setTimeout(() => setCopied("no"), OFF_HOOK_MS));
+      timers.current.set("phone", window.setTimeout(() => setCopied("no"), COPIED_MS));
     };
     Promise.resolve(navigator.clipboard?.writeText(EMAIL) ?? Promise.reject())
       .then(() => setCopied("yes"), () => setCopied("failed"))
-      .then(hangUp);
+      .then(reset);
   }, []);
 
   const showJob = useCallback((i: number) => {
@@ -355,7 +355,7 @@ export default function HomePage() {
             <Scene
               playing={playing && section === 1}
               {...{ out, active, loaded, toggleTray, open, load, controls, readout, reducedMotion, progress, inset, stacked, openJob, toggleJob }}
-              offHook={copied !== "no"}
+              copied={copied === "yes"}
               onPhone={copyEmail}
             />
           </SceneBoundary>
