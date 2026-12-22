@@ -1,11 +1,15 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { kit } from "./kit";
+import { WALL_Z } from "./layout";
 import Part from "./Part";
 
 const SUN = new THREE.Vector3(-9, 11, 15);
 
-/** Late sun through a steel-framed window, which stays out of view behind the camera. */
+/** Casts shadows without being drawn: narrow screens put the camera behind the window. */
+const UNSEEN = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+
+/** Late sun through a steel-framed window. */
 function WindowLight() {
   const frame = useRef<THREE.Group>(null!);
   useLayoutEffect(() => frame.current.lookAt(0, 1.6, 0), []);
@@ -20,9 +24,9 @@ function WindowLight() {
         target-position={[0, 1.6, 0]}
         castShadow
         shadow-mapSize={[4096, 4096]}
-        shadow-camera-left={-7}
-        shadow-camera-right={7}
-        shadow-camera-top={6}
+        shadow-camera-left={-8}
+        shadow-camera-right={8}
+        shadow-camera-top={8}
         shadow-camera-bottom={-6}
         shadow-camera-near={0.5}
         shadow-camera-far={34}
@@ -32,19 +36,19 @@ function WindowLight() {
       />
       <group ref={frame} position={SUN.clone().multiplyScalar(0.94)}>
         {bars(5, 9.2).map((x) => (
-          <mesh key={`v${x}`} position-x={x} castShadow>
-            <boxGeometry args={[0.13, 14, 0.05]} />
+          <mesh key={`v${x}`} position-x={x} material={UNSEEN} castShadow>
+            <boxGeometry args={[0.13, 20, 0.05]} />
           </mesh>
         ))}
-        {bars(5, 8.4).map((y) => (
-          <mesh key={`h${y}`} position-y={y} castShadow>
+        {bars(9, 16.8).map((y) => (
+          <mesh key={`h${y}`} position-y={y} material={UNSEEN} castShadow>
             <boxGeometry args={[14, 0.13, 0.05]} />
           </mesh>
         ))}
         {/* Wall on either side of the window */}
         {[-1, 1].map((side) => (
-          <mesh key={side} position-x={side * 6.6} castShadow>
-            <boxGeometry args={[4, 14, 0.05]} />
+          <mesh key={side} position-x={side * 6.6} material={UNSEEN} castShadow>
+            <boxGeometry args={[4, 20, 0.05]} />
           </mesh>
         ))}
       </group>
@@ -78,17 +82,25 @@ export default function Room() {
   return (
     <>
       <WindowLight />
-      <mesh position={[0, 2, -2.4]} material={kit.concrete} receiveShadow>
-        <planeGeometry args={[20, 10]} />
+      <mesh position={[0, 2, WALL_Z]} material={kit.concrete} receiveShadow>
+        <planeGeometry args={[20, 18]} />
       </mesh>
 
       {/* Conduit and outlet box */}
-      <mesh position={[-3, 5.4, -2.28]} material={kit.blackSteel} castShadow>
-        <cylinderGeometry args={[0.055, 0.055, 5, 24]} />
+      <mesh position={[-3, 4, -2.28]} material={kit.blackSteel} castShadow>
+        <cylinderGeometry args={[0.055, 0.055, 2.4, 24]} />
       </mesh>
       <Part size={[0.42, 0.56, 0.2]} bevel={0.02} position={[-3, 2.86, -2.29]} material={kit.blackSteel} />
       {[3.35, 4.1].map((y) => (
         <Part key={y} size={[0.26, 0.07, 0.14]} bevel={0.01} position={[-3, y, -2.3]} material={kit.blackSteel} />
+      ))}
+      {/* It joins a pipe that runs under the name */}
+      <mesh position={[0, 5.2, -2.28]} rotation-z={Math.PI / 2} material={kit.blackSteel} castShadow>
+        <cylinderGeometry args={[0.055, 0.055, 20, 24]} />
+      </mesh>
+      <Part size={[0.24, 0.2, 0.18]} bevel={0.03} position={[-3, 5.2, -2.29]} material={kit.blackSteel} />
+      {[-6.2, -1.4, 1.8, 5, 8.2].map((x) => (
+        <Part key={x} size={[0.07, 0.26, 0.14]} bevel={0.01} position={[x, 5.2, -2.3]} material={kit.blackSteel} />
       ))}
       <Cable />
 

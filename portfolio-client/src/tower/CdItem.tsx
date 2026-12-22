@@ -130,7 +130,7 @@ function CdItem({
     [],
   );
 
-  useFrame(({ camera, size, invalidate }, delta) => {
+  useFrame(({ camera, invalidate }, delta) => {
     const s = t.current;
     const step = frameStep(delta, reducedMotion);
     const lifted = active ? 1 : 0;
@@ -159,7 +159,7 @@ function CdItem({
     const pick = smooth(s.pick);
     const cam = camera as THREE.PerspectiveCamera;
     const halfV = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
-    const halfH = halfV * (size.width / size.height);
+    const halfH = halfV * cam.aspect;
     const distance = Math.max((CASE_W * 2) / 0.8 / (2 * halfH), CASE_H / 0.6 / (2 * halfV));
     tmp.right.set(1, 0, 0).applyQuaternion(camera.quaternion);
     camera

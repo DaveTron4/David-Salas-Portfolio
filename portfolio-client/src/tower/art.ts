@@ -230,16 +230,19 @@ function noise(g: Ctx, w: number, h: number, cellsX: number, cellsY: number, alp
   g.restore();
 }
 
-/** Poured concrete with formwork seams and tie holes. Covers a 20 x 10 wall. */
+/** Horizontal formwork seams, measured down from the top of the wall. */
+const SEAMS = [1.4, 4.6, 7.8, 11, 14.2];
+
+/** Poured concrete with formwork seams and tie holes. Covers a 20 x 18 wall. */
 export const concreteTexture = () =>
-  canvasTexture(4096, 2048, (g, w, h) => {
+  canvasTexture(4096, 3686, (g, w, h) => {
     g.fillStyle = "#96969a";
     g.fillRect(0, 0, w, h);
-    noise(g, w, h, 10, 5, 0.22);
-    noise(g, w, h, 36, 9, 0.09);
-    noise(g, w, h, 160, 90, 0.05);
-    noise(g, w, h, 700, 350, 0.07);
-    noise(g, w, h, 2048, 1024, 0.12);
+    noise(g, w, h, 10, 7, 0.22);
+    noise(g, w, h, 36, 13, 0.09);
+    noise(g, w, h, 160, 126, 0.05);
+    noise(g, w, h, 700, 490, 0.07);
+    noise(g, w, h, 2048, 1434, 0.12);
     const unit = w / 20;
     const seam = (x: number, y: number, sw: number, sh: number) => {
       g.fillStyle = "rgba(30,29,27,.55)";
@@ -248,11 +251,11 @@ export const concreteTexture = () =>
       g.fillRect(x + (sw < sh ? sw : 0), y + (sw < sh ? 0 : sh), sw, sh);
     };
     for (let x = 0; x < 20; x += 3.2) seam(x * unit, 0, 4, h);
-    seam(0, h * 0.38, w, 4);
+    for (const y of SEAMS) seam(0, y * unit, w, 4);
     for (let x = 0; x < 20; x += 3.2)
       for (const dx of [0.45, 2.75])
-        for (const y of [0.24, 0.52]) {
-          const [cx, cy, r] = [(x + dx) * unit, y * h, unit * 0.055];
+        for (const y of SEAMS.flatMap((seamY) => [seamY - 0.9, seamY + 1])) {
+          const [cx, cy, r] = [(x + dx) * unit, y * unit, unit * 0.055];
           const hole = g.createRadialGradient(cx, cy, r * 0.3, cx, cy, r);
           hole.addColorStop(0, "#1f1e1c");
           hole.addColorStop(0.85, "#4a4845");

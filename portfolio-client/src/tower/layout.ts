@@ -16,6 +16,11 @@ export const FRONT = 0.8;
 export const EJECT = 1.05;
 export const FEET = 0.05;
 
+export const WALL_Z = -2.4;
+/** Baseline and capital height of the name on the wall. */
+export const NAME_Y = 6.75;
+export const NAME_CAP = 1.1;
+
 const UP = new THREE.Vector3(0, 1, 0);
 export const TOWER_POS = new THREE.Vector3(1.3, FEET, 0);
 /** Turned so ejected trays move away from the button column. */

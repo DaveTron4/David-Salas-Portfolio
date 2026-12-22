@@ -27,6 +27,7 @@ export interface Kit {
   shelfWood: THREE.Material;
   concrete: THREE.Material;
   cable: THREE.Material;
+  letters: THREE.Material;
 }
 
 export const ENVIRONMENT_ROTATION = new THREE.Euler(0, 1.2, 0);
@@ -133,10 +134,11 @@ async function build() {
     shelfWood: wood(tile(woodTexture("#5b3a22", 3), 0.2, 0.34), tile(woodNormal, 0.5, 0.3, Math.PI / 2), 0.55),
     concrete: new THREE.MeshStandardMaterial({
       map: concreteTexture(),
-      normalMap: tile(concreteNormal, 6, 3),
+      normalMap: tile(concreteNormal, 6, 5.4),
       normalScale: new THREE.Vector2(0.5, 0.5),
       roughness: 0.92,
     }),
+    letters: plastic("#1d1e20", { roughness: 0.38, metalness: 0.75, envMapIntensity: 1.4 }),
     cable: new THREE.MeshStandardMaterial({ color: "#e2500f", roughness: 0.7 }),
   } satisfies Kit);
 

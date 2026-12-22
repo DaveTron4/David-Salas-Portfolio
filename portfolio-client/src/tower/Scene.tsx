@@ -1,13 +1,13 @@
-import { useEffect, useLayoutEffect } from "react";
+import { useEffect, type RefObject } from "react";
 import { Canvas, useThree } from "@react-three/fiber";
 import { EffectComposer, N8AO, ToneMapping } from "@react-three/postprocessing";
 import { ToneMappingMode } from "postprocessing";
-import * as THREE from "three";
 import { cds } from "./cds";
-import { ENVIRONMENT_ROTATION, kit } from "./kit";
 import { setCursor } from "./layout";
 import CdItem from "./CdItem";
 import Player, { type PlayerControls } from "./Player";
+import Letters from "./Letters";
+import Rig, { FOV, type Inset } from "./Rig";
 import Room from "./Room";
 import Tower from "./Tower";
 
@@ -26,29 +26,10 @@ export interface SceneProps {
   readout: string;
   playing: boolean;
   reducedMotion: boolean;
-}
-
-function Rig() {
-  const { camera, size, scene, invalidate } = useThree();
-  useLayoutEffect(() => {
-    const cam = camera as THREE.PerspectiveCamera;
-    const aspect = size.width / size.height;
-    const half = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
-    const distance = Math.max(4.3 / (2 * half), 5.5 / (2 * half * aspect)) + 1;
-    const target = new THREE.Vector3(0, 1.6, 0);
-    cam.position.set(0, target.y + distance * 0.12, distance);
-    cam.lookAt(target);
-    cam.updateProjectionMatrix();
-    cam.updateMatrixWorld();
-    invalidate();
-  }, [camera, size, invalidate]);
-  useLayoutEffect(() => {
-    scene.environment = kit.environment;
-    scene.environmentIntensity = 0.8;
-    scene.environmentRotation.copy(ENVIRONMENT_ROTATION);
-    invalidate();
-  }, [scene, invalidate]);
-  return null;
+  progress: RefObject<number>;
+  inset: Inset;
+  /** Name on two lines, for tall screens. */
+  stacked: boolean;
 }
 
 /** Soft contact shadows where parts meet. Skipped on small screens to save battery. */
@@ -77,6 +58,9 @@ export default function Scene({
   readout,
   playing,
   reducedMotion,
+  progress,
+  inset,
+  stacked,
 }: SceneProps) {
   useEffect(() => () => setCursor(""), []);
   return (
@@ -84,13 +68,14 @@ export default function Scene({
       shadows="percentage"
       frameloop="demand"
       dpr={[1, 1.75]}
-      camera={{ fov: 24, near: 0.5, far: 80 }}
+      camera={{ fov: FOV, near: 0.5, far: 80, manual: true }}
       role="img"
-      aria-label="A gray CD tower and a vertical CD player on a steel and oak shelf. Use the CD list to operate it by keyboard."
+      aria-label="The name David Salas in steel letters on a concrete wall, above a gray CD tower and a vertical CD player on a steel and oak shelf. Use the CD list to operate it by keyboard."
     >
       <color attach="background" args={["#4c4b49"]} />
-      <Rig />
+      <Rig progress={progress} inset={inset} stacked={stacked} />
       <Room />
+      <Letters stacked={stacked} />
       <Tower out={out} toggleTray={toggleTray} reducedMotion={reducedMotion} />
       <Player loaded={loaded} controls={controls} readout={readout} />
       {cds.map((cd, i) => (

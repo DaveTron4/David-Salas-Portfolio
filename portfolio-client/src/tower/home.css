@@ -1,25 +1,115 @@
-.tower-page {
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.home-page) {
+    scroll-behavior: smooth;
+  }
+}
+.home-page {
   --paper: #dcdbd7;
   --ink: #17181a;
   --muted-ink: #4d4f52;
   --signal: #b83c08;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 23rem;
-  height: 100dvh;
-  background: #4c4b49;
+  position: relative;
+  background: #8b8a87;
   color: var(--ink);
   font-family: "Barlow", system-ui, sans-serif;
 }
-.tower-stage {
+/* The scene stays put while the sections scroll over it. */
+.home-stage {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  margin-bottom: -100dvh;
+}
+.home-stage canvas {
+  animation: appear 0.5s ease-out;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+.intro,
+.work {
   position: relative;
-  min-width: 0;
-  min-height: 0;
+  height: 100dvh;
+  pointer-events: none;
+}
+.intro {
+  display: flex;
+  flex-direction: column;
+  padding: clamp(1.25rem, 4vw, 3.5rem);
+}
+.intro h1 {
+  margin-top: 6vh;
+  font: 700 clamp(5rem, 17vw, 17rem)/0.88 "Barlow Condensed", sans-serif;
+  text-align: center;
+  text-transform: uppercase;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.intro-card {
+  display: grid;
+  gap: 1.1rem;
+  max-width: 29rem;
+  margin-top: auto;
+  padding: 1.5rem 1.6rem;
+  background: var(--paper);
+  pointer-events: auto;
+}
+.intro-card p {
+  font-size: 1.25rem;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.intro-card nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.5rem;
+  font-weight: 600;
+}
+.intro-card nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+.intro-card nav a:hover {
+  color: var(--signal);
+}
+.mini-player {
+  position: fixed;
+  right: clamp(1rem, 3vw, 2.5rem);
+  bottom: clamp(1rem, 3vw, 2.5rem);
+  display: flex;
+  background: #b9bbbc;
+}
+.mini-player button {
+  min-width: 5rem;
+  padding: 0 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.home-page :focus-visible {
+  outline: 3px solid #1f6f9f;
+  outline-offset: 2px;
 }
 .tower-fallback {
   padding: 3rem;
   color: #fff;
 }
 .tower-panel {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 23rem;
+  pointer-events: auto;
+  /* Chromium can skip drawing the scene next to a square-cornered scrolling panel. */
+  border-radius: 1px;
   display: flex;
   flex-direction: column;
   gap: 1rem;
@@ -27,14 +117,14 @@
   padding: 2rem 1.75rem 0;
   background: var(--paper);
 }
-.tower-panel h1 {
+.tower-panel h2 {
   font: 700 3.2rem/0.92 "Barlow Condensed", sans-serif;
   text-transform: uppercase;
   text-wrap: balance;
   overflow-wrap: anywhere;
   outline: none;
 }
-.tower-panel h2 {
+.tower-panel h3 {
   margin: 0.25rem 0 0.35rem;
   font: 700 1.4rem/1.2 "Barlow Condensed", sans-serif;
 }
@@ -106,11 +196,7 @@
   opacity: 0.6;
   cursor: default;
 }
-.tower-panel :focus-visible {
-  outline: 3px solid #1f6f9f;
-  outline-offset: 2px;
-}
-.tower-panel h1:focus-visible {
+.tower-panel h2:focus-visible {
   outline: none;
 }
 .tower-deck {
@@ -137,17 +223,21 @@
   font-size: 1.15rem;
 }
 @media (max-width: 860px) {
-  .tower-page {
-    grid-template: 52dvh minmax(0, 1fr) / minmax(0, 1fr);
-  }
   .tower-panel {
+    inset: auto 0 0;
+    width: auto;
+    height: 48dvh;
     padding: 1.25rem 1.25rem 0;
   }
-  .tower-panel h1 {
+  .tower-panel h2 {
     font-size: 2.4rem;
   }
   .tower-deck {
     margin-inline: -1.25rem;
     padding: 0.75rem 1.25rem;
+  }
+  .mini-player {
+    top: 1rem;
+    bottom: auto;
   }
 }

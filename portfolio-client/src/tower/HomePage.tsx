@@ -1,14 +1,16 @@
+import { invalidate } from "@react-three/fiber";
 import { Component, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import "@fontsource/barlow/400.css";
 import "@fontsource/barlow/600.css";
 import "@fontsource/barlow-condensed/600.css";
 import "@fontsource/barlow-condensed/700.css";
 import "@fontsource/vt323";
-import "./tower.css";
+import "./home.css";
 import { cds, type Cd } from "./cds";
 import { loadKit } from "./kit";
 import { findSong } from "./songs";
 import { useMusic, type MusicStatus } from "./useMusic";
+import type { Inset } from "./Rig";
 import Scene from "./Scene";
 
 const TRAY_MS = 480;
@@ -16,6 +18,8 @@ const RETURN_MS = 1500;
 const DISC_MS = 2300;
 /** How long the open case stays up after its disc leaves for the player. */
 const LIFT_MS = 550;
+
+const RESUME = "/Full_Stack_Software_Engineer_Resume.pdf";
 
 const REDUCED = "(prefers-reduced-motion: reduce)";
 
@@ -69,7 +73,40 @@ const neighbor = (from: number | null, step: 1 | -1) => {
 
 const projectUrl = (cd: Cd) => (cd.kind === "project" ? (cd.liveUrl ?? cd.githubUrl) : null);
 
-export default function TowerPage() {
+interface Layout {
+  stacked: boolean;
+  inset: Inset;
+}
+
+/** Must agree with the panel's size in home.css. */
+function measure(): Layout {
+  const { innerWidth: w, innerHeight: h } = window;
+  const narrow = w <= 860;
+  return {
+    stacked: w / h < 1.1,
+    inset: narrow ? { right: 0, bottom: Math.round(h * 0.48) } : { right: 368, bottom: 0 },
+  };
+}
+
+function useLayout() {
+  const [layout, setLayout] = useState(measure);
+  useEffect(() => {
+    const update = () =>
+      setLayout((old) => {
+        const next = measure();
+        const same =
+          old.stacked === next.stacked &&
+          old.inset.right === next.inset.right &&
+          old.inset.bottom === next.inset.bottom;
+        return same ? old : next;
+      });
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, []);
+  return layout;
+}
+
+export default function HomePage() {
   const reducedMotion = useReducedMotion();
   const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
   const [out, setOut] = useState<ReadonlySet<number>>(new Set());
@@ -81,6 +118,10 @@ export default function TowerPage() {
   const music = useMusic();
   const { prepare, start, toggle, stop, clear } = music;
   const heading = useRef<HTMLHeadingElement>(null);
+  const work = useRef<HTMLElement>(null);
+  const progress = useRef(0);
+  const [atWork, setAtWork] = useState(false);
+  const { stacked, inset } = useLayout();
 
   useEffect(() => {
     const pending = timers.current;
@@ -89,7 +130,7 @@ export default function TowerPage() {
       () => mounted && setStatus("ready"),
       () => mounted && setStatus("failed"),
     );
-    document.title = "CD Tower · David Salas";
+    document.title = "David Salas · Software Engineer";
     return () => {
       mounted = false;
       pending.forEach((id) => window.clearTimeout(id));
@@ -215,6 +256,28 @@ export default function TowerPage() {
   );
 
   useEffect(() => {
+    const update = () => {
+      const distance = work.current!.offsetTop;
+      const p = Math.min(1, Math.max(0, window.scrollY / distance));
+      progress.current = reducedMotion ? Math.round(p) : p;
+      setAtWork(p > 0.5);
+      invalidate();
+    };
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    return () => {
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, [reducedMotion]);
+
+  // Don't leave a case hanging in front of the name.
+  useEffect(() => {
+    if (!atWork && selected !== null) close();
+  }, [atWork, selected, close]);
+
+  useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape" && selected !== null) close();
     };
@@ -238,18 +301,49 @@ export default function TowerPage() {
           : MUSIC_TEXT[music.status].toUpperCase();
 
   return (
-    <main className="tower-page">
-      <div className="tower-stage">
+    <main className="home-page">
+      <div className={status === "ready" ? "home-stage is-ready" : "home-stage"}>
         {status === "failed" && <SceneFallback />}
         {status === "ready" && (
           <SceneBoundary>
             <Scene
-              {...{ out, active, loaded, toggleTray, open, load, controls, readout, playing, reducedMotion }}
+              {...{ out, active, loaded, toggleTray, open, load, controls, readout, playing, reducedMotion, progress, inset, stacked }}
             />
           </SceneBoundary>
         )}
       </div>
 
+      <section className="intro">
+        {/* The scene shows the name in steel; this copy covers loading and screen readers. */}
+        <h1 className={status === "ready" ? "visually-hidden" : undefined}>
+          David Salas
+        </h1>
+        <div className="intro-card">
+          <p>
+            I'm a software engineer in Atlanta. I build full-stack web apps, and I'm into Y2K tech,
+            industrial design and heavy bands.
+          </p>
+          <div className="tower-actions">
+            <a className="tower-primary" href="#work">
+              See my projects
+            </a>
+            <a href={RESUME} target="_blank" rel="noopener noreferrer">
+              Resume
+            </a>
+          </div>
+          <nav aria-label="Contact">
+            <a href="https://github.com/DaveTron4" target="_blank" rel="noopener noreferrer">
+              GitHub
+            </a>
+            <a href="https://www.linkedin.com/in/david-salas-carrascal/" target="_blank" rel="noopener noreferrer">
+              LinkedIn
+            </a>
+            <a href="mailto:davidtnt970@gmail.com">Email</a>
+          </nav>
+        </div>
+      </section>
+
+      <section className="work" id="work" ref={work} aria-label="Projects and music">
       <aside className="tower-panel">
         {cd && selected !== null ? (
           <Details
@@ -261,7 +355,7 @@ export default function TowerPage() {
           />
         ) : (
           <>
-            <h1>Pick a disc</h1>
+            <h2>Pick a disc</h2>
             <p>Press a button on the tower to push a CD out, then click the CD to open it.</p>
             <CdList title="Projects" kind="project" loaded={loaded} onOpen={open} />
             <CdList title="Music" kind="music" loaded={loaded} onOpen={open} />
@@ -317,6 +411,19 @@ export default function TowerPage() {
           )}
         </div>
       </aside>
+      </section>
+
+      {!atWork && inPlayer?.kind === "music" && (
+        <div className="mini-player">
+          <p className="tower-lcd">
+            <span>{inPlayer.title}</span>
+            <small>{inPlayer.track}</small>
+          </p>
+          <button type="button" onClick={play} disabled={music.status === "loading"}>
+            {music.status === "playing" ? "Pause" : "Play"}
+          </button>
+        </div>
+      )}
     </main>
   );
 }
@@ -334,7 +441,7 @@ function CdList({
 }) {
   return (
     <section>
-      <h2>{title}</h2>
+      <h3>{title}</h3>
       <ul className="tower-list">
         {cds.map((cd, i) =>
           cd.kind === kind ? (
@@ -367,9 +474,9 @@ function Details({
 }) {
   return (
     <>
-      <h1 ref={headingRef} tabIndex={-1}>
+      <h2 ref={headingRef} tabIndex={-1}>
         {cd.title}
-      </h1>
+      </h2>
       {cd.kind === "project" ? (
         <>
           <p className="tower-summary">{cd.summary}</p>
