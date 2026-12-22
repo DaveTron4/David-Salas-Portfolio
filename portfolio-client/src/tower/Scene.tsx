@@ -6,6 +6,7 @@ import { cds } from "./cds";
 import { setCursor } from "./layout";
 import CdItem from "./CdItem";
 import Player, { type PlayerControls } from "./Player";
+import Lockers from "./Lockers";
 import Letters from "./Letters";
 import Rig, { FOV, type Inset } from "./Rig";
 import Room from "./Room";
@@ -30,6 +31,9 @@ export interface SceneProps {
   inset: Inset;
   /** Name on two lines, for tall screens. */
   stacked: boolean;
+  /** Locker that is open in the experience section. */
+  openJob: number | null;
+  toggleJob: (i: number) => void;
 }
 
 /** Soft contact shadows where parts meet. Skipped on small screens to save battery. */
@@ -61,6 +65,8 @@ export default function Scene({
   progress,
   inset,
   stacked,
+  openJob,
+  toggleJob,
 }: SceneProps) {
   useEffect(() => () => setCursor(""), []);
   return (
@@ -70,10 +76,11 @@ export default function Scene({
       dpr={[1, 1.75]}
       camera={{ fov: FOV, near: 0.5, far: 80, manual: true }}
       role="img"
-      aria-label="The name David Salas in steel letters on a concrete wall, above a gray CD tower and a vertical CD player on a steel and oak shelf. Use the CD list to operate it by keyboard."
+      aria-label="The name David Salas in steel letters on a concrete wall, above a gray CD tower and a vertical CD player on a steel and oak shelf, with a bank of steel lockers below. Use the lists beside it to operate it by keyboard."
     >
       <color attach="background" args={["#4c4b49"]} />
-      <Rig progress={progress} inset={inset} stacked={stacked} />
+      <Rig progress={progress} inset={inset} stacked={stacked} openJob={openJob} reducedMotion={reducedMotion} />
+      <Lockers openJob={openJob} onToggle={toggleJob} stacked={stacked} reducedMotion={reducedMotion} />
       <Room />
       <Letters stacked={stacked} />
       <Tower out={out} toggleTray={toggleTray} reducedMotion={reducedMotion} />

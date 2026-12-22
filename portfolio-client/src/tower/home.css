@@ -89,6 +89,10 @@
   display: flex;
   background: #b9bbbc;
 }
+.mini-player.beside-panel {
+  right: auto;
+  left: clamp(1rem, 3vw, 2.5rem);
+}
 .mini-player button {
   min-width: 5rem;
   padding: 0 1rem;
@@ -221,6 +225,35 @@
 }
 .tower-lcd small {
   font-size: 1.15rem;
+}
+.experience-panel {
+  padding-bottom: 2rem;
+}
+.job-list button {
+  display: grid;
+  width: 100%;
+  padding: 0.55rem 0.4rem;
+  border-radius: 2px;
+  text-align: left;
+  line-height: 1.35;
+  cursor: pointer;
+}
+.job-list button:hover {
+  background: #c9c8c3;
+}
+.job-list strong {
+  font-weight: 600;
+}
+.job-list span {
+  color: var(--muted-ink);
+}
+.skill-list {
+  display: grid;
+  gap: 0.75rem;
+  line-height: 1.5;
+}
+.skill-list dt {
+  font-weight: 600;
 }
 @media (max-width: 860px) {
   .tower-panel {

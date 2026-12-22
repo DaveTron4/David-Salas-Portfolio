@@ -312,3 +312,114 @@ export const brushedTexture = () =>
     },
     false,
   );
+
+/* --------------------------------------------------------------- Lockers */
+
+const LABEL_FONT = `600 60px "${FONT}"`;
+const LABEL_PX = 100;
+
+/** Embossed label-maker tape. Its length follows the text. */
+export function labelTape(text: string) {
+  const ruler = document.createElement("canvas").getContext("2d")!;
+  ruler.font = LABEL_FONT;
+  ruler.letterSpacing = "7px";
+  const width = Math.ceil(ruler.measureText(text.toUpperCase()).width) + 44;
+  const texture = canvasTexture(width, LABEL_PX, (g, w, h) => {
+    g.fillStyle = "#141416";
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = "rgba(255,255,255,.09)";
+    g.fillRect(0, 6, w, 3);
+    g.fillRect(0, h - 9, w, 3);
+    g.font = LABEL_FONT;
+    g.letterSpacing = "7px";
+    g.textBaseline = "middle";
+    g.fillStyle = "rgba(255,255,255,.3)";
+    g.fillText(text.toUpperCase(), 25, h / 2 + 5);
+    g.fillStyle = "#f3f3f1";
+    g.fillText(text.toUpperCase(), 23, h / 2 + 3);
+  });
+  return { texture, aspect: width / LABEL_PX };
+}
+
+export const plateTexture = (number: number, text: string) =>
+  canvasTexture(640, 128, (g, w, h) => {
+    g.fillStyle = "#e6e4de";
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = "#17181a";
+    g.fillRect(0, 0, 104, h);
+    g.textBaseline = "middle";
+    g.font = `700 78px "${FONT}"`;
+    g.fillStyle = "#e6e4de";
+    g.textAlign = "center";
+    g.fillText(String(number), 52, h / 2 + 5);
+    g.textAlign = "left";
+    g.fillStyle = "#17181a";
+    fitFont(g, text, 84, w - 150, (px) => `700 ${px}px "${FONT}"`);
+    g.fillText(text, 128, h / 2 + 5);
+  });
+
+export const codeTexture = () =>
+  canvasTexture(512, 320, (g, w, h) => {
+    g.fillStyle = "#101316";
+    g.fillRect(0, 0, w, h);
+    const inks = ["#7fb4d8", "#d7dadd", "#e08a4f", "#8c9399"];
+    for (let row = 0; row < 13; row++) {
+      let x = 26 + [0, 1, 2, 2, 1, 2, 3, 3, 2, 1, 1, 0, 0][row] * 24;
+      for (let word = 0; word < 2 + ((row * 5) % 4); word++) {
+        const length = 24 + ((row * 37 + word * 53) % 70);
+        g.fillStyle = inks[(row + word * 3) % inks.length];
+        g.fillRect(x, 22 + row * 22, length, 9);
+        x += length + 12;
+      }
+    }
+  });
+
+export const waveTexture = () =>
+  canvasTexture(256, 512, (g, w, h) => {
+    g.fillStyle = "#0b0f12";
+    g.fillRect(0, 0, w, h);
+    g.strokeStyle = "#8fdcff";
+    g.lineWidth = 4;
+    g.beginPath();
+    // A chirp: the pitch climbs from left to right.
+    for (let x = 0; x <= w - 32; x++) {
+      const t = x / (w - 32);
+      const y = h * 0.42 + Math.sin(t * t * 75) * 74 * Math.sin(t * Math.PI);
+      if (x) g.lineTo(x + 16, y);
+      else g.moveTo(x + 16, y);
+    }
+    g.stroke();
+    g.fillStyle = "#d8480f";
+    circle(g, w / 2, h * 0.82, 30);
+    g.fill();
+  });
+
+export const siteTexture = () =>
+  canvasTexture(512, 384, (g, w, h) => {
+    g.fillStyle = "#dfe3e6";
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = "#2c3a4a";
+    g.fillRect(0, 0, w, 40);
+    g.fillStyle = "#1c46c2";
+    g.fillRect(24, 64, w - 48, 130);
+    g.fillStyle = "#ffffff";
+    g.fillRect(48, 92, 210, 20);
+    g.fillRect(48, 124, 150, 12);
+    g.fillStyle = "#a9b1b8";
+    for (let i = 0; i < 3; i++) g.fillRect(24 + i * 158, 216, 146, 96);
+    g.fillRect(24, 332, 300, 10);
+    g.fillRect(24, 352, 220, 10);
+  });
+
+export const bookTexture = (title: string, background: string, ink: string) =>
+  canvasTexture(768, 128, (g, w, h) => {
+    g.fillStyle = background;
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = ink;
+    g.fillRect(26, 0, 6, h);
+    g.fillRect(w - 32, 0, 6, h);
+    g.textBaseline = "middle";
+    g.letterSpacing = "4px";
+    fitFont(g, title, 76, w - 130, (px) => `700 ${px}px "${FONT}"`);
+    g.fillText(title, 62, h / 2 + 5);
+  });

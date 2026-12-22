@@ -58,3 +58,33 @@ export const frameStep = (delta: number, reducedMotion: boolean) =>
 export const setCursor = (cursor: string) => {
   document.body.style.cursor = cursor;
 };
+
+/* Lockers: a bank of small steel doors under the shelf. */
+export const LOCKER_W = 1.92;
+export const LOCKER_H = 1.52;
+export const LOCKER_D = 1.6;
+const LOCKER_TOP = -1.95;
+export const LOCKER_FRONT = WALL_Z + LOCKER_D + 0.1;
+
+export function lockerBank(count: number, stacked: boolean) {
+  const columns = stacked ? 2 : 4;
+  const rows = Math.ceil(count / columns);
+  const width = columns * LOCKER_W;
+  const height = rows * LOCKER_H;
+  return {
+    width,
+    height,
+    top: LOCKER_TOP,
+    bottom: LOCKER_TOP - height,
+    center: new THREE.Vector3(0, LOCKER_TOP - height / 2, LOCKER_FRONT),
+    cells: Array.from(
+      { length: count },
+      (_, i) =>
+        new THREE.Vector3(
+          ((i % columns) + 0.5) * LOCKER_W - width / 2,
+          LOCKER_TOP - (Math.floor(i / columns) + 0.5) * LOCKER_H,
+          LOCKER_FRONT,
+        ),
+    ),
+  };
+}

@@ -28,6 +28,11 @@ export interface Kit {
   concrete: THREE.Material;
   cable: THREE.Material;
   letters: THREE.Material;
+  locker: THREE.Material;
+  lockerAccent: THREE.Material;
+  lockerFrame: THREE.Material;
+  lockerInside: THREE.Material;
+  floor: THREE.Material;
 }
 
 export const ENVIRONMENT_ROTATION = new THREE.Euler(0, 1.2, 0);
@@ -139,6 +144,16 @@ async function build() {
       roughness: 0.92,
     }),
     letters: plastic("#1d1e20", { roughness: 0.38, metalness: 0.75, envMapIntensity: 1.4 }),
+    locker: plastic("#868c91", { roughness: 0.42, metalness: 0.35 }),
+    lockerAccent: plastic("#c8420c", { roughness: 0.42, metalness: 0.2 }),
+    lockerFrame: plastic("#5d6267", { roughness: 0.45, metalness: 0.4 }),
+    lockerInside: plastic("#4a4e52", { roughness: 0.6, metalness: 0.2 }),
+    floor: new THREE.MeshStandardMaterial({
+      color: "#77777a",
+      normalMap: tile(concreteNormal, 5, 4),
+      normalScale: new THREE.Vector2(0.25, 0.25),
+      roughness: 0.6,
+    }),
     cable: new THREE.MeshStandardMaterial({ color: "#e2500f", roughness: 0.7 }),
   } satisfies Kit);
 

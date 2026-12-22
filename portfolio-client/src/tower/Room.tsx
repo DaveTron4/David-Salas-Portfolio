@@ -27,9 +27,9 @@ function WindowLight() {
         shadow-camera-left={-8}
         shadow-camera-right={8}
         shadow-camera-top={8}
-        shadow-camera-bottom={-6}
+        shadow-camera-bottom={-10}
         shadow-camera-near={0.5}
-        shadow-camera-far={34}
+        shadow-camera-far={44}
         shadow-normalBias={0.015}
         shadow-bias={-0.0003}
         shadow-radius={6}
@@ -37,10 +37,10 @@ function WindowLight() {
       <group ref={frame} position={SUN.clone().multiplyScalar(0.94)}>
         {bars(5, 9.2).map((x) => (
           <mesh key={`v${x}`} position-x={x} material={UNSEEN} castShadow>
-            <boxGeometry args={[0.13, 20, 0.05]} />
+            <boxGeometry args={[0.13, 30, 0.05]} />
           </mesh>
         ))}
-        {bars(9, 16.8).map((y) => (
+        {bars(13, 25.2).map((y) => (
           <mesh key={`h${y}`} position-y={y} material={UNSEEN} castShadow>
             <boxGeometry args={[14, 0.13, 0.05]} />
           </mesh>
@@ -48,7 +48,7 @@ function WindowLight() {
         {/* Wall on either side of the window */}
         {[-1, 1].map((side) => (
           <mesh key={side} position-x={side * 6.6} material={UNSEEN} castShadow>
-            <boxGeometry args={[4, 20, 0.05]} />
+            <boxGeometry args={[4, 30, 0.05]} />
           </mesh>
         ))}
       </group>
@@ -83,6 +83,10 @@ export default function Room() {
     <>
       <WindowLight />
       <mesh position={[0, 2, WALL_Z]} material={kit.concrete} receiveShadow>
+        <planeGeometry args={[20, 18]} />
+      </mesh>
+      {/* The wall carries on behind the lockers */}
+      <mesh position={[0, -16, WALL_Z]} material={kit.concrete} receiveShadow>
         <planeGeometry args={[20, 18]} />
       </mesh>
 

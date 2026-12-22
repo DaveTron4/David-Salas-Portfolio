@@ -10,6 +10,7 @@ import { cds, type Cd } from "./cds";
 import { loadKit } from "./kit";
 import { findSong } from "./songs";
 import { useMusic, type MusicStatus } from "./useMusic";
+import ExperiencePanel from "./ExperiencePanel";
 import type { Inset } from "./Rig";
 import Scene from "./Scene";
 
@@ -120,7 +121,9 @@ export default function HomePage() {
   const heading = useRef<HTMLHeadingElement>(null);
   const work = useRef<HTMLElement>(null);
   const progress = useRef(0);
-  const [atWork, setAtWork] = useState(false);
+  /** 0 intro, 1 projects and music, 2 experience. */
+  const [section, setSection] = useState(0);
+  const [openJob, setOpenJob] = useState<number | null>(null);
   const { stacked, inset } = useLayout();
 
   useEffect(() => {
@@ -258,9 +261,9 @@ export default function HomePage() {
   useEffect(() => {
     const update = () => {
       const distance = work.current!.offsetTop;
-      const p = Math.min(1, Math.max(0, window.scrollY / distance));
+      const p = Math.min(2, Math.max(0, window.scrollY / distance));
       progress.current = reducedMotion ? Math.round(p) : p;
-      setAtWork(p > 0.5);
+      setSection(Math.round(p));
       invalidate();
     };
     update();
@@ -272,14 +275,21 @@ export default function HomePage() {
     };
   }, [reducedMotion]);
 
-  // Don't leave a case hanging in front of the name.
+  // Tidy up on the way out: put the open case back, close the open locker.
   useEffect(() => {
-    if (!atWork && selected !== null) close();
-  }, [atWork, selected, close]);
+    if (section !== 1 && selected !== null) close();
+  }, [section, selected, close]);
+  if (section !== 2 && openJob !== null) setOpenJob(null);
+
+  const toggleJob = useCallback((i: number) => {
+    setOpenJob((current) => (current === i ? null : i));
+  }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && selected !== null) close();
+      if (e.key !== "Escape") return;
+      if (selected !== null) close();
+      setOpenJob(null);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -307,7 +317,7 @@ export default function HomePage() {
         {status === "ready" && (
           <SceneBoundary>
             <Scene
-              {...{ out, active, loaded, toggleTray, open, load, controls, readout, playing, reducedMotion, progress, inset, stacked }}
+              {...{ out, active, loaded, toggleTray, open, load, controls, readout, playing, reducedMotion, progress, inset, stacked, openJob, toggleJob }}
             />
           </SceneBoundary>
         )}
@@ -331,7 +341,8 @@ export default function HomePage() {
               Resume
             </a>
           </div>
-          <nav aria-label="Contact">
+          <nav aria-label="Links">
+            <a href="#experience">Experience</a>
             <a href="https://github.com/DaveTron4" target="_blank" rel="noopener noreferrer">
               GitHub
             </a>
@@ -413,8 +424,12 @@ export default function HomePage() {
       </aside>
       </section>
 
-      {!atWork && inPlayer?.kind === "music" && (
-        <div className="mini-player">
+      <section className="work" id="experience" aria-label="Experience and skills">
+        <ExperiencePanel openJob={openJob} onOpen={setOpenJob} onClose={() => setOpenJob(null)} />
+      </section>
+
+      {section !== 1 && inPlayer?.kind === "music" && (
+        <div className={section === 2 ? "mini-player beside-panel" : "mini-player"}>
           <p className="tower-lcd">
             <span>{inPlayer.title}</span>
             <small>{inPlayer.track}</small>
