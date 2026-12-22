@@ -2,8 +2,18 @@ import { useLayoutEffect, useMemo, useRef, type RefObject } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { ENVIRONMENT_ROTATION, kit } from "./kit";
-import { jobs } from "./jobs";
-import { approach, frameStep, lockerBank, NAME_CAP, NAME_Y, smooth, WALL_Z } from "./layout";
+import {
+  approach,
+  frameStep,
+  LOCKER_CELLS,
+  LOCKER_COLUMNS,
+  LOCKER_FRONT,
+  LOCKER_W,
+  LOCKERS_X,
+  NAME_Y,
+  smooth,
+  WALL_Z,
+} from "./layout";
 
 /** Part of the canvas the side panel covers, in pixels. */
 export interface Inset {
@@ -20,7 +30,7 @@ interface Shot {
   target: THREE.Vector3;
 }
 
-/** Moves the camera down the wall as the page scrolls: name, shelf, lockers. */
+/** Moves the camera as the page scrolls: down from the name to the station, then across to the lockers. */
 export default function Rig({
   progress,
   inset,
@@ -41,35 +51,37 @@ export default function Rig({
 
   const { shots, closeUps } = useMemo(() => {
     const introAspect = width / height;
-    const introHeight = Math.max((stacked ? 4.3 : 8.7) / introAspect, 4.4);
-    const nameCenter = NAME_Y + (stacked ? NAME_CAP * 1.08 : NAME_CAP / 2);
-    // Raise the name above the card, but keep clear wall over it.
-    const lift = Math.min(introHeight * (stacked ? 0.27 : 0.2), introHeight / 2 - NAME_CAP * (stacked ? 1.7 : 1));
-    const introTarget = new THREE.Vector3(0, nameCenter - lift, WALL_Z);
+    const introHeight = Math.max((stacked ? 4.3 : 10) / introAspect, stacked ? 8.2 : 6.5);
+    // The name stands just above the intro card, with the lamps hanging in the space over it.
+    const below = THREE.MathUtils.clamp(350 / height, 0.36, 0.46);
+    const introTarget = new THREE.Vector3(0, NAME_Y - 0.2 + (0.5 - below) * introHeight, WALL_Z);
     // Slightly to the side and below, so the thickness of the letters shows.
     const introCamera = introTarget.clone().add(new THREE.Vector3(1.3, -0.7, introHeight / (2 * HALF)));
 
-    const towerAspect = (width - inset.right) / (height - inset.bottom);
-    const introShot: Shot = { position: introCamera, target: introTarget };
-
-    const towerDistance = Math.max(4.3 / (2 * HALF), 5.5 / (2 * HALF * towerAspect)) + 1;
-    const towerTarget = new THREE.Vector3(0, 1.6, 0);
-    const towerCamera = new THREE.Vector3(0, 1.6 + towerDistance * 0.12, towerDistance);
-    const towerShot: Shot = { position: towerCamera, target: towerTarget };
-
     // Back up until the given area fits in the part of the screen beside the panel.
+    const aspect = (width - inset.right) / (height - inset.bottom);
     const facing = (center: THREE.Vector3, w: number, h: number, offset: [number, number]): Shot => ({
       target: center,
       position: center
         .clone()
-        .add(new THREE.Vector3(offset[0], offset[1], Math.max(h, w / towerAspect) / (2 * HALF))),
+        .add(new THREE.Vector3(offset[0], offset[1], Math.max(h, w / aspect) / (2 * HALF))),
     });
-    const bank = lockerBank(jobs.length, stacked);
+    // On phones only the tower and player fit; the rest of the station passes by on the way.
+    const station = inset.bottom
+      ? facing(new THREE.Vector3(0, 1.3, 0), 5.6, 5.4, [0, 2])
+      : facing(new THREE.Vector3(0, 1.05, 0), 9.2, 7.5, [0, 2.4]);
+    const bankWidth = LOCKER_COLUMNS * LOCKER_W;
+    const lockers = facing(
+      new THREE.Vector3(LOCKERS_X + bankWidth / 2 - (inset.bottom ? 0 : 0.6), 0.75, LOCKER_FRONT),
+      bankWidth + (inset.bottom ? 1.6 : 3),
+      16.4,
+      [-9, 1.5],
+    );
     return {
-      shots: [introShot, towerShot, facing(bank.center, bank.width + 0.7, bank.height + 0.9, [0.6, 0.7])],
+      shots: [{ position: introCamera, target: introTarget }, station, lockers],
       // Off to the left a little, to keep the swung-open door in view.
-      closeUps: bank.cells.map((cell) =>
-        facing(cell.clone().add(new THREE.Vector3(-0.25, 0, 0)), 3.3, 2.5, [0.7, 0.45]),
+      closeUps: LOCKER_CELLS.map((cell) =>
+        facing(cell.clone().add(new THREE.Vector3(-0.5, 0.2, 0)), 4.4, 5.3, [1.6, 0.8]),
       ),
     };
   }, [width, height, inset, stacked]);
@@ -116,7 +128,7 @@ export default function Rig({
   useLayoutEffect(() => invalidate(), [shots, invalidate]);
   useLayoutEffect(() => {
     scene.environment = kit.environment;
-    scene.environmentIntensity = 0.8;
+    scene.environmentIntensity = 0.32;
     scene.environmentRotation.copy(ENVIRONMENT_ROTATION);
     invalidate();
   }, [scene, invalidate]);

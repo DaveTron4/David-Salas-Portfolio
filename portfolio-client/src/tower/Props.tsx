@@ -50,7 +50,7 @@ function HardHat() {
       </mesh>
       {/* Ridges over the crown */}
       {[-0.1, 0, 0.1].map((x) => (
-        <mesh key={x} position={[x, 0.012, 0]} rotation-y={Math.PI / 2} scale={[1.14, 1, 1]} castShadow>
+        <mesh key={x} position={[x, 0.012, 0]} rotation-y={Math.PI / 2} scale={x ? [1.09, 1.05, 1] : [1.12, 1, 1]} castShadow>
           <torusGeometry args={[x ? 0.405 : 0.425, 0.022, 12, 48, Math.PI]} />
           <Yellow />
         </mesh>
@@ -110,7 +110,16 @@ const BOOKS = [
   { title: "JAVA", colors: ["#4b545c", "#f1f1ee"], size: [0.92, 0.15, 0.66], turn: -0.03 },
 ] as const;
 
-function Book({ title, colors: [cover, ink], size: [w, h, d] }: Pick<(typeof BOOKS)[number], "title" | "colors" | "size">) {
+/** Closed book lying flat, spine to the front. */
+export function Book({
+  title,
+  colors: [cover, ink],
+  size: [w, h, d],
+}: {
+  title: string;
+  colors: readonly [string, string];
+  size: readonly [number, number, number];
+}) {
   const spine = useTexture(() => bookTexture(title, cover, ink));
   return (
     <>

@@ -230,40 +230,63 @@ function noise(g: Ctx, w: number, h: number, cellsX: number, cellsY: number, alp
   g.restore();
 }
 
-/** Horizontal formwork seams, measured down from the top of the wall. */
-const SEAMS = [1.4, 4.6, 7.8, 11, 14.2];
+/** Side of the square the concrete texture covers: four formwork panels. */
+export const CONCRETE_TILE = 12.8;
+const PANEL = CONCRETE_TILE / 4;
 
-/** Poured concrete with formwork seams and tie holes. Covers a 20 x 18 wall. */
+/** Poured concrete with formwork seams and tie holes. Repeats at the seams. */
 export const concreteTexture = () =>
-  canvasTexture(4096, 3686, (g, w, h) => {
-    g.fillStyle = "#96969a";
+  canvasTexture(2560, 2560, (g, w, h) => {
+    g.fillStyle = "#99979a";
     g.fillRect(0, 0, w, h);
-    noise(g, w, h, 10, 7, 0.22);
-    noise(g, w, h, 36, 13, 0.09);
-    noise(g, w, h, 160, 126, 0.05);
-    noise(g, w, h, 700, 490, 0.07);
-    noise(g, w, h, 2048, 1434, 0.12);
-    const unit = w / 20;
+    noise(g, w, h, 7, 7, 0.2);
+    noise(g, w, h, 23, 13, 0.09);
+    noise(g, w, h, 100, 100, 0.05);
+    noise(g, w, h, 440, 440, 0.07);
+    noise(g, w, h, 1280, 1280, 0.12);
+    const unit = w / CONCRETE_TILE;
     const seam = (x: number, y: number, sw: number, sh: number) => {
-      g.fillStyle = "rgba(30,29,27,.55)";
+      g.fillStyle = "rgba(38,32,26,.5)";
       g.fillRect(x, y, sw, sh);
-      g.fillStyle = "rgba(255,255,255,.12)";
+      g.fillStyle = "rgba(255,248,235,.12)";
       g.fillRect(x + (sw < sh ? sw : 0), y + (sw < sh ? 0 : sh), sw, sh);
     };
-    for (let x = 0; x < 20; x += 3.2) seam(x * unit, 0, 4, h);
-    for (const y of SEAMS) seam(0, y * unit, w, 4);
-    for (let x = 0; x < 20; x += 3.2)
-      for (const dx of [0.45, 2.75])
-        for (const y of SEAMS.flatMap((seamY) => [seamY - 0.9, seamY + 1])) {
-          const [cx, cy, r] = [(x + dx) * unit, y * unit, unit * 0.055];
-          const hole = g.createRadialGradient(cx, cy, r * 0.3, cx, cy, r);
-          hole.addColorStop(0, "#1f1e1c");
-          hole.addColorStop(0.85, "#4a4845");
-          hole.addColorStop(1, "rgba(74,72,69,0)");
-          g.fillStyle = hole;
-          circle(g, cx, cy, r);
-          g.fill();
-        }
+    for (let i = 0; i < 4; i++) {
+      seam(i * PANEL * unit, 0, 4, h);
+      seam(0, i * PANEL * unit, w, 4);
+    }
+    for (let i = 0; i < 4; i++)
+      for (let k = 0; k < 4; k++)
+        for (const dx of [0.45, 2.75])
+          for (const dy of [0.95, 2.25]) {
+            const [cx, cy, r] = [(i * PANEL + dx) * unit, (k * PANEL + dy) * unit, unit * 0.055];
+            const hole = g.createRadialGradient(cx, cy, r * 0.3, cx, cy, r);
+            hole.addColorStop(0, "#241f1a");
+            hole.addColorStop(0.85, "#4f473f");
+            hole.addColorStop(1, "rgba(79,71,63,0)");
+            g.fillStyle = hole;
+            circle(g, cx, cy, r);
+            g.fill();
+          }
+  });
+
+/** Worn enamel: faint blotches, scuffs and scratches, multiplied over the paint color. */
+export const wornPaintTexture = () =>
+  canvasTexture(1024, 1024, (g, w, h) => {
+    g.fillStyle = "#ebebeb";
+    g.fillRect(0, 0, w, h);
+    noise(g, w, h, 9, 9, 0.3);
+    noise(g, w, h, 60, 60, 0.12);
+    for (let i = 0; i < 90; i++) {
+      const [x, y, turn] = [Math.random() * w, Math.random() * h, Math.random() * 7];
+      const length = 8 + Math.random() ** 3 * 130;
+      g.strokeStyle = i % 3 ? "rgba(255,255,255,.35)" : "rgba(60,60,60,.3)";
+      g.lineWidth = 0.6 + Math.random() * 1.3;
+      g.beginPath();
+      g.moveTo(x, y);
+      g.lineTo(x + Math.cos(turn) * length, y + Math.sin(turn) * length);
+      g.stroke();
+    }
   });
 
 export const woodTexture = (base: string, planks: number) =>
@@ -314,32 +337,6 @@ export const brushedTexture = () =>
   );
 
 /* --------------------------------------------------------------- Lockers */
-
-const LABEL_FONT = `600 60px "${FONT}"`;
-const LABEL_PX = 100;
-
-/** Embossed label-maker tape. Its length follows the text. */
-export function labelTape(text: string) {
-  const ruler = document.createElement("canvas").getContext("2d")!;
-  ruler.font = LABEL_FONT;
-  ruler.letterSpacing = "7px";
-  const width = Math.ceil(ruler.measureText(text.toUpperCase()).width) + 44;
-  const texture = canvasTexture(width, LABEL_PX, (g, w, h) => {
-    g.fillStyle = "#141416";
-    g.fillRect(0, 0, w, h);
-    g.fillStyle = "rgba(255,255,255,.09)";
-    g.fillRect(0, 6, w, 3);
-    g.fillRect(0, h - 9, w, 3);
-    g.font = LABEL_FONT;
-    g.letterSpacing = "7px";
-    g.textBaseline = "middle";
-    g.fillStyle = "rgba(255,255,255,.3)";
-    g.fillText(text.toUpperCase(), 25, h / 2 + 5);
-    g.fillStyle = "#f3f3f1";
-    g.fillText(text.toUpperCase(), 23, h / 2 + 3);
-  });
-  return { texture, aspect: width / LABEL_PX };
-}
 
 export const plateTexture = (number: number, text: string) =>
   canvasTexture(640, 128, (g, w, h) => {
@@ -422,4 +419,35 @@ export const bookTexture = (title: string, background: string, ink: string) =>
     g.letterSpacing = "4px";
     fitFont(g, title, 76, w - 130, (px) => `700 ${px}px "${FONT}"`);
     g.fillText(title, 62, h / 2 + 5);
+  });
+
+/** Pair of lit level meters. */
+export const dialTexture = () =>
+  canvasTexture(640, 160, (g, w, h) => {
+    g.fillStyle = "#1a0b03";
+    g.fillRect(0, 0, w, h);
+    for (const x of [0, w / 2]) {
+      const glow = g.createRadialGradient(x + w / 4, h, 10, x + w / 4, h * 0.6, w * 0.26);
+      glow.addColorStop(0, "#ffd592");
+      glow.addColorStop(1, "#c55a12");
+      g.fillStyle = glow;
+      g.fillRect(x + 8, 8, w / 2 - 16, h - 16);
+      const [cx, cy] = [x + w / 4, h * 1.35];
+      g.strokeStyle = "#2a1206";
+      for (let i = 0; i <= 14; i++) {
+        const a = -0.62 + (i / 14) * 1.24;
+        const r = h * (i % 7 ? 1.06 : 1.13);
+        g.lineWidth = i % 7 ? 2 : 4;
+        g.beginPath();
+        g.moveTo(cx + Math.sin(a) * h, cy - Math.cos(a) * h);
+        g.lineTo(cx + Math.sin(a) * r, cy - Math.cos(a) * r);
+        g.stroke();
+      }
+      const needle = x ? 0.12 : -0.2;
+      g.lineWidth = 4;
+      g.beginPath();
+      g.moveTo(cx, cy);
+      g.lineTo(cx + Math.sin(needle) * h * 1.08, cy - Math.cos(needle) * h * 1.08);
+      g.stroke();
+    }
   });

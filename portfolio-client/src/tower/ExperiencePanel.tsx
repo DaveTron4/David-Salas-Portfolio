@@ -49,7 +49,7 @@ export default function ExperiencePanel({
       ) : (
         <>
           <h2>Open a locker</h2>
-          <p>Each one holds a job. The labels on the door are what I worked with there.</p>
+          <p>Each one holds a job. The stickers on the door show what I worked with there, plus some things I like.</p>
           <ol className="job-list">
             {jobs.map(({ plate, company, position, date }, i) => (
               <li key={plate}>

@@ -1,3 +1,4 @@
+import type { RootState } from "@react-three/fiber";
 import * as THREE from "three";
 import { cds } from "./cds";
 
@@ -20,6 +21,14 @@ export const WALL_Z = -2.4;
 /** Baseline and capital height of the name on the wall. */
 export const NAME_Y = 6.75;
 export const NAME_CAP = 1.1;
+/** The walnut top of the music station is at y = 0. */
+export const FLOOR_Y = -7;
+
+/** Middle of each bulb hanging above the name. */
+export const CEILING_LAMPS = {
+  wide: [new THREE.Vector3(-3.7, 8.45, -0.6), new THREE.Vector3(0.35, 8.8, -0.9), new THREE.Vector3(3.9, 8.55, -0.5)],
+  stacked: [new THREE.Vector3(-1.15, 9.75, -0.6), new THREE.Vector3(1.05, 10.2, -0.9)],
+};
 
 const UP = new THREE.Vector3(0, 1, 0);
 export const TOWER_POS = new THREE.Vector3(1.3, FEET, 0);
@@ -55,36 +64,31 @@ export const approach = (from: number, to: number, step: number) =>
 export const frameStep = (delta: number, reducedMotion: boolean) =>
   reducedMotion ? 1000 : Math.min(delta, 0.05);
 
+/** Something other than the camera changed: draw again, shadows included. */
+export const moved = ({ gl, invalidate }: Pick<RootState, "gl" | "invalidate">) => {
+  gl.shadowMap.needsUpdate = true;
+  invalidate();
+};
+
 export const setCursor = (cursor: string) => {
   document.body.style.cursor = cursor;
 };
 
-/* Lockers: a bank of small steel doors under the shelf. */
-export const LOCKER_W = 1.92;
-export const LOCKER_H = 1.52;
-export const LOCKER_D = 1.6;
-const LOCKER_TOP = -1.95;
+/* Tall lockers to the right of the station, each split into an upper and a lower door. */
+export const LOCKERS_X = 9.4;
+export const LOCKER_W = 2.6;
+export const LOCKER_H = 7.1;
+export const LOCKER_D = 2.9;
+export const LOCKER_BASE = 0.3;
+export const LOCKER_COLUMNS = 4;
 export const LOCKER_FRONT = WALL_Z + LOCKER_D + 0.1;
-
-export function lockerBank(count: number, stacked: boolean) {
-  const columns = stacked ? 2 : 4;
-  const rows = Math.ceil(count / columns);
-  const width = columns * LOCKER_W;
-  const height = rows * LOCKER_H;
-  return {
-    width,
-    height,
-    top: LOCKER_TOP,
-    bottom: LOCKER_TOP - height,
-    center: new THREE.Vector3(0, LOCKER_TOP - height / 2, LOCKER_FRONT),
-    cells: Array.from(
-      { length: count },
-      (_, i) =>
-        new THREE.Vector3(
-          ((i % columns) + 0.5) * LOCKER_W - width / 2,
-          LOCKER_TOP - (Math.floor(i / columns) + 0.5) * LOCKER_H,
-          LOCKER_FRONT,
-        ),
+/** Middle of each door: upper row first, left to right. */
+export const LOCKER_CELLS = Array.from(
+  { length: LOCKER_COLUMNS * 2 },
+  (_, i) =>
+    new THREE.Vector3(
+      LOCKERS_X + ((i % LOCKER_COLUMNS) + 0.5) * LOCKER_W,
+      FLOOR_Y + LOCKER_BASE + LOCKER_H * (i < LOCKER_COLUMNS ? 1.5 : 0.5),
+      LOCKER_FRONT,
     ),
-  };
-}
+);

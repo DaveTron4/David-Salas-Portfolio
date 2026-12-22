@@ -3,13 +3,14 @@ import { Canvas, useThree } from "@react-three/fiber";
 import { EffectComposer, N8AO, ToneMapping } from "@react-three/postprocessing";
 import { ToneMappingMode } from "postprocessing";
 import { cds } from "./cds";
-import { setCursor } from "./layout";
+import { moved, setCursor } from "./layout";
 import CdItem from "./CdItem";
 import Player, { type PlayerControls } from "./Player";
 import Lockers from "./Lockers";
 import Letters from "./Letters";
 import Rig, { FOV, type Inset } from "./Rig";
 import Room from "./Room";
+import Station from "./Station";
 import Tower from "./Tower";
 
 export interface SceneProps {
@@ -51,6 +52,17 @@ function Effects() {
   );
 }
 
+/** Shadows are only drawn again when something moves, not while the camera does. */
+function Shadows({ stacked }: { stacked: boolean }) {
+  const gl = useThree((state) => state.gl);
+  const invalidate = useThree((state) => state.invalidate);
+  useEffect(() => {
+    gl.shadowMap.autoUpdate = false;
+    moved({ gl, invalidate });
+  }, [gl, invalidate, stacked]);
+  return null;
+}
+
 export default function Scene({
   out,
   active,
@@ -75,13 +87,19 @@ export default function Scene({
       frameloop="demand"
       dpr={[1, 1.75]}
       camera={{ fov: FOV, near: 0.5, far: 80, manual: true }}
+      onCreated={({ gl }) => {
+        // Asking for errors makes the page wait for every shader to finish compiling.
+        gl.debug.checkShaderErrors = import.meta.env.DEV;
+      }}
       role="img"
-      aria-label="The name David Salas in steel letters on a concrete wall, above a gray CD tower and a vertical CD player on a steel and oak shelf, with a bank of steel lockers below. Use the lists beside it to operate it by keyboard."
+      aria-label="A warm room with a concrete wall. The name David Salas hangs in steel letters under caged lamps. Below it, a CD tower and CD player stand on a wire rack with a walnut top, among books, plants and posters. To the right are tall red and blue lockers covered in stickers. Use the lists beside the scene to operate it by keyboard."
     >
-      <color attach="background" args={["#4c4b49"]} />
+      <color attach="background" args={["#3a2c20"]} />
       <Rig progress={progress} inset={inset} stacked={stacked} openJob={openJob} reducedMotion={reducedMotion} />
-      <Lockers openJob={openJob} onToggle={toggleJob} stacked={stacked} reducedMotion={reducedMotion} />
-      <Room />
+      <Shadows stacked={stacked} />
+      <Room stacked={stacked} />
+      <Station />
+      <Lockers openJob={openJob} onToggle={toggleJob} reducedMotion={reducedMotion} />
       <Letters stacked={stacked} />
       <Tower out={out} toggleTray={toggleTray} reducedMotion={reducedMotion} />
       <Player loaded={loaded} controls={controls} readout={readout} />

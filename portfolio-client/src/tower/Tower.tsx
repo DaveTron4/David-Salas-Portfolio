@@ -13,6 +13,7 @@ import {
   FRONT,
   MODULE_H,
   MODULES,
+  moved,
   slotY,
   smooth,
   TOWER_POS,
@@ -40,12 +41,12 @@ function EjectButton({ pressed, onPress }: { pressed: boolean; onPress: () => vo
 function Tray({ out, reducedMotion }: { out: boolean; reducedMotion: boolean }) {
   const ref = useRef<Group>(null!);
   const t = useRef(0);
-  useFrame(({ invalidate }, delta) => {
+  useFrame((state, delta) => {
     const target = out ? 1 : 0;
     if (t.current === target) return;
     t.current = approach(t.current, target, frameStep(delta, reducedMotion) / 0.45);
     ref.current.position.z = smooth(t.current) * EJECT;
-    invalidate();
+    moved(state);
   });
   return (
     <group ref={ref}>

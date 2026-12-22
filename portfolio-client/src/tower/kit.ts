@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { EXRLoader } from "three/examples/jsm/loaders/EXRLoader.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { toCreasedNormals } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { brushedTexture, concreteTexture, loadFonts, ribTexture, woodTexture } from "./art";
+import { brushedTexture, CONCRETE_TILE, concreteTexture, loadFonts, ribTexture, woodTexture, wornPaintTexture } from "./art";
 
 /** Shared materials. Filled once by loadKit(), before the scene mounts. */
 export interface Kit {
@@ -26,11 +26,13 @@ export interface Kit {
   playerWood: THREE.Material;
   shelfWood: THREE.Material;
   concrete: THREE.Material;
-  cable: THREE.Material;
+  stem: THREE.Material;
+  silver: THREE.Material;
+  nickel: THREE.Material;
+  cone: THREE.Material;
   letters: THREE.Material;
-  locker: THREE.Material;
-  lockerAccent: THREE.Material;
-  lockerFrame: THREE.Material;
+  lockerRed: THREE.Material;
+  lockerBlue: THREE.Material;
   lockerInside: THREE.Material;
   floor: THREE.Material;
 }
@@ -64,6 +66,7 @@ async function build() {
   };
   const grain = tile(grainNormal, 2.4, 2.4);
   const scratches = tile(brushedTexture(), 0.7, 0.7);
+  const paint = tile(wornPaintTexture(), 0.22, 0.22);
   const plastic = (color: string, options: THREE.MeshStandardMaterialParameters = {}) =>
     new THREE.MeshStandardMaterial({
       color,
@@ -138,23 +141,21 @@ async function build() {
     playerWood: wood(tile(woodTexture("#74452a", 1), 0.35, 0.9, Math.PI / 2), tile(woodNormal, 1.2, 0.6), 0.48),
     shelfWood: wood(tile(woodTexture("#5b3a22", 3), 0.2, 0.34), tile(woodNormal, 0.5, 0.3, Math.PI / 2), 0.55),
     concrete: new THREE.MeshStandardMaterial({
-      map: concreteTexture(),
-      normalMap: tile(concreteNormal, 6, 5.4),
+      // Sized for the 64 x 22 wall in Room
+      map: tile(concreteTexture(), 64 / CONCRETE_TILE, 22 / CONCRETE_TILE),
+      normalMap: tile(concreteNormal, 19, 6.6),
       normalScale: new THREE.Vector2(0.5, 0.5),
       roughness: 0.92,
     }),
     letters: plastic("#1d1e20", { roughness: 0.38, metalness: 0.75, envMapIntensity: 1.4 }),
-    locker: plastic("#868c91", { roughness: 0.42, metalness: 0.35 }),
-    lockerAccent: plastic("#c8420c", { roughness: 0.42, metalness: 0.2 }),
-    lockerFrame: plastic("#5d6267", { roughness: 0.45, metalness: 0.4 }),
-    lockerInside: plastic("#4a4e52", { roughness: 0.6, metalness: 0.2 }),
-    floor: new THREE.MeshStandardMaterial({
-      color: "#77777a",
-      normalMap: tile(concreteNormal, 5, 4),
-      normalScale: new THREE.Vector2(0.25, 0.25),
-      roughness: 0.6,
-    }),
-    cable: new THREE.MeshStandardMaterial({ color: "#e2500f", roughness: 0.7 }),
+    lockerRed: plastic("#b3201c", { map: paint, roughness: 0.38, metalness: 0.1 }),
+    lockerBlue: plastic("#2f5f86", { map: paint, roughness: 0.4, metalness: 0.15 }),
+    lockerInside: plastic("#5b5f61", { roughness: 0.6, metalness: 0.2 }),
+    floor: wood(tile(woodTexture("#8a5c38", 7), 9, 6), tile(woodNormal, 20, 14), 0.5),
+    stem: new THREE.MeshStandardMaterial({ color: "#5d7a3c", roughness: 0.7 }),
+    silver: new THREE.MeshStandardMaterial({ color: "#d9d6d0", metalness: 1, roughness: 0.24, envMapIntensity: 0.55 }),
+    nickel: new THREE.MeshStandardMaterial({ color: "#b3a99c", metalness: 1, roughness: 0.32, envMapIntensity: 0.6 }),
+    cone: new THREE.MeshStandardMaterial({ color: "#26262a", roughness: 0.85 }),
   } satisfies Kit);
 
   // envMapIntensity only counts on materials that hold the map themselves.
