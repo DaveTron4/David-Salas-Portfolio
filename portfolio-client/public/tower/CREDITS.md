@@ -1,6 +1,6 @@
 # Credits
 
-All files here are CC0 (public domain).
+Everything here is CC0 (public domain), except `portrait.webp`, a photo of David Salas that belongs to him.
 
 From [Poly Haven](https://polyhaven.com/textures), resized:
 

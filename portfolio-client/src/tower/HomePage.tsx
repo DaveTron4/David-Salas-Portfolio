@@ -4,13 +4,17 @@ import "@fontsource/barlow/400.css";
 import "@fontsource/barlow/600.css";
 import "@fontsource/barlow-condensed/600.css";
 import "@fontsource/barlow-condensed/700.css";
+import "@fontsource/covered-by-your-grace";
 import "@fontsource/vt323";
 import "./home.css";
 import { cds, type Cd } from "./cds";
 import { loadKit } from "./kit";
 import { findSong } from "./songs";
 import { useMusic, type MusicStatus } from "./useMusic";
+import AboutPanel from "./AboutPanel";
+import ContactPanel, { type Copied } from "./ContactPanel";
 import ExperiencePanel from "./ExperiencePanel";
+import { EMAIL, github, linkedin, RESUME } from "./links";
 import type { Inset } from "./Rig";
 import Scene from "./Scene";
 
@@ -20,7 +24,10 @@ const DISC_MS = 2300;
 /** How long the open case stays up after its disc leaves for the player. */
 const LIFT_MS = 550;
 
-const RESUME = "/Full_Stack_Software_Engineer_Resume.pdf";
+/** How long the phone stays picked up after it copies the address. */
+const OFF_HOOK_MS = 5000;
+/** Number of the last section, counting the intro as 0. */
+const LAST = 4;
 
 const REDUCED = "(prefers-reduced-motion: reduce)";
 
@@ -72,6 +79,9 @@ const neighbor = (from: number | null, step: 1 | -1) => {
   return i;
 };
 
+/** Finishes the scroll when something is used while its section is only partly in view. */
+const settle = (id: string) => document.getElementById(id)?.scrollIntoView();
+
 const projectUrl = (cd: Cd) => (cd.kind === "project" ? (cd.liveUrl ?? cd.githubUrl) : null);
 
 interface Layout {
@@ -121,9 +131,10 @@ export default function HomePage() {
   const heading = useRef<HTMLHeadingElement>(null);
   const work = useRef<HTMLElement>(null);
   const progress = useRef(0);
-  /** 0 intro, 1 projects and music, 2 experience. */
+  /** 0 intro, 1 projects and music, 2 experience, 3 about, 4 contact. */
   const [section, setSection] = useState(0);
   const [openJob, setOpenJob] = useState<number | null>(null);
+  const [copied, setCopied] = useState<Copied>("no");
   const { stacked, inset } = useLayout();
 
   useEffect(() => {
@@ -176,6 +187,7 @@ export default function HomePage() {
   const open = useCallback(
     (i: number) => {
       if (selected === i) return;
+      settle("work");
       if (selected !== null) slideInLater(selected, RETURN_MS);
       window.clearTimeout(timers.current.get(`tray-${i}`));
       setSelected(i);
@@ -261,7 +273,7 @@ export default function HomePage() {
   useEffect(() => {
     const update = () => {
       const distance = work.current!.offsetTop;
-      const p = Math.min(2, Math.max(0, window.scrollY / distance));
+      const p = Math.min(LAST, Math.max(0, window.scrollY / distance));
       progress.current = reducedMotion ? Math.round(p) : p;
       setSection(Math.round(p));
       invalidate();
@@ -275,13 +287,37 @@ export default function HomePage() {
     };
   }, [reducedMotion]);
 
-  // Tidy up on the way out: put the open case back, close the open locker.
+  // Tidy up on the way out: put the open case back, close the open locker, hang up the phone.
+  const [left, setLeft] = useState(section);
+  if (left !== section) {
+    setLeft(section);
+    if (section !== 2) setOpenJob(null);
+    if (section !== LAST) setCopied("no");
+  }
+  const tidied = useRef(section);
   useEffect(() => {
+    if (tidied.current === section) return;
+    tidied.current = section;
     if (section !== 1 && selected !== null) close();
   }, [section, selected, close]);
-  if (section !== 2 && openJob !== null) setOpenJob(null);
 
+  const copyEmail = useCallback(() => {
+    settle("contact");
+    const hangUp = () => {
+      window.clearTimeout(timers.current.get("phone"));
+      timers.current.set("phone", window.setTimeout(() => setCopied("no"), OFF_HOOK_MS));
+    };
+    Promise.resolve(navigator.clipboard?.writeText(EMAIL) ?? Promise.reject())
+      .then(() => setCopied("yes"), () => setCopied("failed"))
+      .then(hangUp);
+  }, []);
+
+  const showJob = useCallback((i: number) => {
+    settle("experience");
+    setOpenJob(i);
+  }, []);
   const toggleJob = useCallback((i: number) => {
+    settle("experience");
     setOpenJob((current) => (current === i ? null : i));
   }, []);
 
@@ -319,12 +355,14 @@ export default function HomePage() {
             <Scene
               playing={playing && section === 1}
               {...{ out, active, loaded, toggleTray, open, load, controls, readout, reducedMotion, progress, inset, stacked, openJob, toggleJob }}
+              offHook={copied !== "no"}
+              onPhone={copyEmail}
             />
           </SceneBoundary>
         )}
       </div>
 
-      <section className="intro">
+      <section className="intro" id="top">
         {/* The scene shows the name in steel; this copy covers loading and screen readers. */}
         <h1 className={status === "ready" ? "visually-hidden" : undefined}>
           David Salas
@@ -344,13 +382,13 @@ export default function HomePage() {
           </div>
           <nav aria-label="Links">
             <a href="#experience">Experience</a>
-            <a href="https://github.com/DaveTron4" target="_blank" rel="noopener noreferrer">
-              GitHub
-            </a>
-            <a href="https://www.linkedin.com/in/david-salas-carrascal/" target="_blank" rel="noopener noreferrer">
-              LinkedIn
-            </a>
-            <a href="mailto:davidtnt970@gmail.com">Email</a>
+            <a href="#about">About</a>
+            <a href="#contact">Contact</a>
+            {[github, linkedin].map(({ label, href }) => (
+              <a key={label} href={href} target="_blank" rel="noopener noreferrer">
+                {label}
+              </a>
+            ))}
           </nav>
         </div>
       </section>
@@ -426,11 +464,19 @@ export default function HomePage() {
       </section>
 
       <section className="work" id="experience" aria-label="Experience and skills">
-        <ExperiencePanel openJob={openJob} onOpen={setOpenJob} onClose={() => setOpenJob(null)} />
+        <ExperiencePanel openJob={openJob} onOpen={showJob} onClose={() => setOpenJob(null)} />
+      </section>
+
+      <section className="work" id="about" aria-label="About">
+        <AboutPanel />
+      </section>
+
+      <section className="work" id="contact" aria-label="Contact">
+        <ContactPanel copied={copied} onCopy={copyEmail} />
       </section>
 
       {section !== 1 && inPlayer?.kind === "music" && (
-        <div className={section === 2 ? "mini-player beside-panel" : "mini-player"}>
+        <div className={section > 1 ? "mini-player beside-panel" : "mini-player"}>
           <p className="tower-lcd">
             <span>{inPlayer.title}</span>
             <small>{inPlayer.track}</small>

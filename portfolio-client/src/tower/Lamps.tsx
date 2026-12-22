@@ -213,3 +213,92 @@ export function Pendant({ position, light = 0 }: { position: THREE.Vector3; ligh
     </group>
   );
 }
+
+/** Cone of folded paper-thin cloth. */
+function pleats(top: number, bottom: number, height: number, folds: number) {
+  const geometry = new THREE.CylinderGeometry(top, bottom, height, folds * 4, 1, true);
+  const { position } = geometry.attributes;
+  for (let i = 0; i < position.count; i++) {
+    const k = 1 + 0.035 * [0, 1, 0, -1][i % (folds * 4 + 1) % 4];
+    position.setX(i, position.getX(i) * k);
+    position.setZ(i, position.getZ(i) * k);
+  }
+  geometry.computeVertexNormals();
+  return geometry;
+}
+const PLEAT_GLOW = ["#ffd08a", "#ffc676", "#f7ab55", "#d98436"];
+
+/** Pleated shade on a stack of chrome balls. Its light is in TravelingLights. */
+export function PleatedLamp({ position }: { position: Position }) {
+  const shade = useMemo(() => pleats(0.62, 1.2, 1.15, 56), []);
+  const glow = useMemo(() => glowTexture(PLEAT_GLOW), []);
+  useEffect(
+    () => () => {
+      shade.dispose();
+      glow.dispose();
+    },
+    [shade, glow],
+  );
+  return (
+    <group position={position}>
+      <mesh position-y={0.05} material={kit.nickel} castShadow receiveShadow>
+        <cylinderGeometry args={[0.5, 0.54, 0.1, 64]} />
+      </mesh>
+      {[0.36, 0.87, 1.34].map((y, i) => (
+        <mesh key={y} position-y={y} material={kit.nickel} castShadow>
+          <sphereGeometry args={[0.29 - i * 0.025, 48, 32]} />
+        </mesh>
+      ))}
+      <mesh position-y={1.9} material={kit.nickel}>
+        <cylinderGeometry args={[0.04, 0.04, 1, 16]} />
+      </mesh>
+      <mesh geometry={shade} position-y={2.2}>
+        <meshStandardMaterial color="#e9cfa2" emissive="#ffffff" emissiveMap={glow} emissiveIntensity={0.8} roughness={0.9} side={THREE.DoubleSide} />
+      </mesh>
+    </group>
+  );
+}
+
+/** Ceiling rail with adjustable spotlights. Each head points at a spot in the room. */
+export function TrackLight({ from, to, heads }: { from: Position; to: Position; heads: { x: number; aim: Position }[] }) {
+  const [, y, z] = from;
+  const turned = useMemo(
+    () =>
+      heads.map(({ x, aim }) => ({
+        x,
+        turn: new THREE.Quaternion().setFromUnitVectors(
+          new THREE.Vector3(0, -1, 0),
+          new THREE.Vector3(...aim).sub(new THREE.Vector3(x, y - 0.6, z)).normalize(),
+        ),
+      })),
+    [heads, y, z],
+  );
+  return (
+    <>
+      <mesh position={[(from[0] + to[0]) / 2, y, z]} material={kit.blackSteel}>
+        <boxGeometry args={[to[0] - from[0], 0.14, 0.18]} />
+      </mesh>
+      {[from[0] + 0.4, to[0] - 0.4].map((x) => (
+        <mesh key={x} position={[x, y + 4, z]} material={kit.blackSteel}>
+          <cylinderGeometry args={[0.025, 0.025, 8, 10]} />
+        </mesh>
+      ))}
+      {turned.map(({ x, turn }) => (
+        <group key={x} position={[x, y - 0.6, z]}>
+          <mesh position-y={0.3} material={kit.blackSteel}>
+            <cylinderGeometry args={[0.04, 0.04, 0.6, 12]} />
+          </mesh>
+          <group quaternion={turn}>
+            <mesh material={kit.blackSteel}>
+              <cylinderGeometry args={[0.24, 0.27, 0.85, 40]} />
+            </mesh>
+            <mesh position-y={-0.43} rotation-x={Math.PI / 2}>
+              <circleGeometry args={[0.21, 32]} />
+              <meshBasicMaterial color={[4, 2.7, 1.4]} />
+            </mesh>
+          </group>
+        </group>
+      ))}
+    </>
+  );
+}

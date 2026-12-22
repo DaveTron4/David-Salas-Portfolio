@@ -3,6 +3,7 @@ import { EXRLoader } from "three/examples/jsm/loaders/EXRLoader.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { toCreasedNormals } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { brushedTexture, loadFonts, marbleTexture, potTexture, ribTexture, wornPaintTexture } from "./art";
+import { FLOOR_D, ROOM_W, WALL_H } from "./layout";
 
 /** Shared materials. Filled once by loadKit(), before the scene mounts. */
 export interface Kit {
@@ -36,6 +37,8 @@ export interface Kit {
   vinyl: THREE.Material;
   /** Shared by materials made next to the things they cover. */
   leatherNormal: THREE.Texture;
+  /** Photo of David for the corkboard. */
+  portrait: THREE.Texture;
   clayNormal: THREE.Texture;
   clayMap: THREE.Texture;
   glazeMap: THREE.Texture;
@@ -53,7 +56,7 @@ let loading: Promise<void> | undefined;
 
 export const loadKit = () => (loading ??= build());
 
-/** Scene units one repeat of the scans covers on the 64 x 22 wall and 64 x 50 floor in Room. */
+/** Scene units one repeat of the scans covers on the wall and floor, whose sizes are in layout.ts. */
 const WALL_TILE = 12.8;
 const FLOOR_TILE = 14;
 
@@ -72,7 +75,7 @@ function warm({ image: { data } }: THREE.DataTexture) {
 async function build() {
   const textures = new THREE.TextureLoader();
   const load = (name: string) => textures.loadAsync(`/tower/${name}.webp`);
-  const [environment, [grainNormal, woodNormal, leather, clay], [wall, wallNormal], [walnut, walnutNormal, walnutRough], [parquet, parquetNormal, parquetRough], rosewood] =
+  const [environment, [grainNormal, woodNormal, leather, clay], [wall, wallNormal], [walnut, walnutNormal, walnutRough], [parquet, parquetNormal, parquetRough], rosewood, portrait] =
     await Promise.all([
       new EXRLoader().loadAsync("/tower/warehouse.exr"),
       Promise.all(["grain-normal", "wood-normal", "leather-normal", "clay-normal"].map(load)),
@@ -80,9 +83,10 @@ async function build() {
       Promise.all(["walnut-color", "walnut-normal", "walnut-rough"].map(load)),
       Promise.all(["parquet-color", "parquet-normal", "parquet-rough"].map(load)),
       load("rosewood-color"),
+      load("portrait"),
       loadFonts(),
     ]);
-  for (const photo of [wall, walnut, parquet, rosewood]) photo.colorSpace = THREE.SRGBColorSpace;
+  for (const photo of [wall, walnut, parquet, rosewood, portrait]) photo.colorSpace = THREE.SRGBColorSpace;
   environment.mapping = THREE.EquirectangularReflectionMapping;
   warm(environment);
 
@@ -182,8 +186,8 @@ async function build() {
     concrete: new THREE.MeshStandardMaterial({
       // The scan is four formwork panels wide. The tint takes out its green cast.
       color: new THREE.Color(0.98, 1.1, 1.6),
-      map: tile(wall, 64 / WALL_TILE, 22 / WALL_TILE),
-      normalMap: tile(wallNormal, 64 / WALL_TILE, 22 / WALL_TILE),
+      map: tile(wall, ROOM_W / WALL_TILE, WALL_H / WALL_TILE),
+      normalMap: tile(wallNormal, ROOM_W / WALL_TILE, WALL_H / WALL_TILE),
       normalScale: new THREE.Vector2(2.5, 2.5),
       roughness: 0.9,
     }),
@@ -193,11 +197,11 @@ async function build() {
     lockerInside: plastic("#5b5f61", { roughness: 0.6, metalness: 0.2 }),
     floor: new THREE.MeshStandardMaterial({
       color: "#e2c4a6",
-      map: tile(parquet, 64 / FLOOR_TILE, 50 / FLOOR_TILE),
-      normalMap: tile(parquetNormal, 64 / FLOOR_TILE, 50 / FLOOR_TILE),
+      map: tile(parquet, ROOM_W / FLOOR_TILE, FLOOR_D / FLOOR_TILE),
+      normalMap: tile(parquetNormal, ROOM_W / FLOOR_TILE, FLOOR_D / FLOOR_TILE),
       normalScale: new THREE.Vector2(1.2, 1.2),
       // The scan is of polished wood; this one is waxed
-      roughnessMap: tile(parquetRough, 64 / FLOOR_TILE, 50 / FLOOR_TILE),
+      roughnessMap: tile(parquetRough, ROOM_W / FLOOR_TILE, FLOOR_D / FLOOR_TILE),
       roughness: 4.2,
     }),
     stem: new THREE.MeshStandardMaterial({ color: "#5d7a3c", roughness: 0.7 }),
@@ -209,6 +213,7 @@ async function build() {
     marble: new THREE.MeshPhysicalMaterial({ map: marbleTexture(), roughness: 0.25, clearcoat: 0.5 }),
     vinyl: plastic("#151413", { roughness: 0.5, metalness: 0, normalMap: tile(leather, 1.6, 1.6), normalScale: new THREE.Vector2(0.6, 0.6) }),
     leatherNormal,
+    portrait,
     clayNormal: tile(clay, 3, 2),
     clayMap: tile(potTexture(false), 1, 1),
     glazeMap: tile(potTexture(true), 1, 1),

@@ -23,6 +23,11 @@ export const NAME_Y = 6.75;
 export const NAME_CAP = 1.1;
 /** The walnut top of the music station is at y = 0. */
 export const FLOOR_Y = -7;
+/** Width shared by the wall and floor, how far they reach up and out, and the middle of both. */
+export const ROOM_W = 84;
+export const ROOM_X = 20;
+export const WALL_H = 22;
+export const FLOOR_D = 50;
 
 /** Middle of each bulb hanging above the name. */
 export const CEILING_LAMPS = {
@@ -64,9 +69,9 @@ export const approach = (from: number, to: number, step: number) =>
 export const frameStep = (delta: number, reducedMotion: boolean) =>
   reducedMotion ? 1000 : Math.min(delta, 0.05);
 
-export type Zone = "name" | "station" | "lockers";
+export type Zone = "name" | "station" | "lockers" | "desk";
 /** Shadow-casting lights by the part of the room they cover. */
-const shadows: Record<Zone, Set<THREE.LightShadow>> = { name: new Set(), station: new Set(), lockers: new Set() };
+const shadows: Record<Zone, Set<THREE.LightShadow>> = { name: new Set(), station: new Set(), lockers: new Set(), desk: new Set() };
 
 /** Ref for a light whose shadows are only drawn again when something in its zone moves. */
 export const shadowIn = (zone: Zone) => (light: THREE.SpotLight | THREE.PointLight | null) => {
@@ -110,3 +115,13 @@ export const LOCKER_CELLS = Array.from(
       LOCKER_FRONT,
     ),
 );
+
+/* Past the lockers: the desk with the phone, whose top is at y = 0, and the corkboard above it. */
+export const DESK_X = 31;
+export const BOARD = { x: 30.8, y: 5.35, w: 6.4, h: 3.5 };
+/** Where the desk's lamp stands, and the light inside it. */
+export const DESK_LAMP = new THREE.Vector3(DESK_X - 3.2, 0, -0.95);
+export const DESK_LAMP_BULB = DESK_LAMP.clone().setY(2.1);
+/** Rail of spotlights in front of the corkboard. The light comes from the middle one. */
+export const TRACK = { y: 10.6, z: 4 };
+export const TRACK_SPOT = new THREE.Vector3(BOARD.x, TRACK.y - 0.9, TRACK.z);

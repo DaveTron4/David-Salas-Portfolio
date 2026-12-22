@@ -1,16 +1,15 @@
-import { memo, useEffect, useMemo } from "react";
+import { memo, useEffect, useMemo, type RefObject } from "react";
 import * as THREE from "three";
 import { kit } from "./kit";
-import { CEILING_LAMPS, FLOOR_Y, LOCKERS_X, shadowIn, WALL_Z, type Zone } from "./layout";
+import { BOARD, CEILING_LAMPS, DESK_X, FLOOR_D, FLOOR_Y, LOCKERS_X, ROOM_W, ROOM_X, shadowIn, TRACK, WALL_H, WALL_Z, type Zone } from "./layout";
 import { mergeRods } from "./merge";
 import Row from "./Books";
 import { Candle, Vase, WallShelf } from "./Decor";
-import { ArcLamp, Pendant, TiffanyLamp } from "./Lamps";
+import { ArcLamp, Pendant, TiffanyLamp, TrackLight } from "./Lamps";
 import Part from "./Part";
 import Plant from "./Plants";
 import { posterTexture, type Print } from "./posters";
-
-const WALL_TOP = 15;
+import TravelingLights from "./TravelingLights";
 
 /** Overhead spotlight on a dimmer, aimed at one part of the room. */
 function Downlight({
@@ -90,11 +89,11 @@ function Hanging({ x, y, seed }: { x: number; y: number; seed: number }) {
 }
 
 const OVER_LOCKERS = [2.9, 7.5].map((x) => new THREE.Vector3(LOCKERS_X + x, 8.55, 2.4));
+const TRACK_HEADS = [-2.2, 0, 2.2].map((x): { x: number; aim: [number, number, number] } => ({ x: BOARD.x + x, aim: [BOARD.x + x * 0.8, 3.5, -1.5] }));
 const PIPE_Y = 5.75;
 const PIPE_Z = WALL_Z + 0.75;
 
-function Room({ stacked }: { stacked: boolean }) {
-  const wallHeight = WALL_TOP - FLOOR_Y;
+function Room({ stacked, progress }: { stacked: boolean; progress: RefObject<number> }) {
   // Phones get lighter shadows
   const detail = stacked ? 1024 : 2048;
   const brackets = [-10.4, -5.6, -0.8, 4];
@@ -102,19 +101,20 @@ function Room({ stacked }: { stacked: boolean }) {
     <>
       {/* Just enough to keep the corners from going black. The lamps do the rest. */}
       <hemisphereLight args={["#ffcf9e", "#4a2d1a", 0.2]} />
-      <Downlight key={`name${detail}`} zone="name" from={[0.3, 9.4, 1.2]} to={[0.1, 7, WALL_Z]} angle={1.15} intensity={16} detail={detail / 2} />
+      <TravelingLights progress={progress} stacked={stacked} detail={detail} />
       <Downlight key={`station${detail}`} zone="station" from={[-1.2, 8.6, 8]} to={[0.1, 0.8, -0.4]} angle={0.5} intensity={75} detail={detail} />
       <Downlight key={`lockers${detail}`} zone="lockers" from={[LOCKERS_X + 3.4, 10.5, 12.5]} to={[LOCKERS_X + 5, 0.2, 0]} angle={0.62} intensity={215} detail={detail} />
-      <mesh position={[10, FLOOR_Y + wallHeight / 2, WALL_Z]} material={kit.concrete} receiveShadow>
-        <planeGeometry args={[64, wallHeight]} />
+      <mesh position={[ROOM_X, FLOOR_Y + WALL_H / 2, WALL_Z]} material={kit.concrete} receiveShadow>
+        <planeGeometry args={[ROOM_W, WALL_H]} />
       </mesh>
-      <mesh position={[10, FLOOR_Y, WALL_Z + 25]} rotation-x={-Math.PI / 2} material={kit.floor} receiveShadow>
-        <planeGeometry args={[64, 50]} />
+      <mesh position={[ROOM_X, FLOOR_Y, WALL_Z + FLOOR_D / 2]} rotation-x={-Math.PI / 2} material={kit.floor} receiveShadow>
+        <planeGeometry args={[ROOM_W, FLOOR_D]} />
       </mesh>
-      <Part size={[64, 0.55, 0.12]} bevel={0.02} position={[10, FLOOR_Y + 0.27, WALL_Z + 0.06]} material={kit.blackSteel} />
+      <Part size={[ROOM_W, 0.55, 0.12]} bevel={0.02} position={[ROOM_X, FLOOR_Y + 0.27, WALL_Z + 0.06]} material={kit.blackSteel} />
 
-      {CEILING_LAMPS[stacked ? "stacked" : "wide"].map((position) => (
-        <Pendant key={position.x} position={position} light={5} />
+      {CEILING_LAMPS[stacked ? "stacked" : "wide"].map((position, i) => (
+        // The first one's light is in TravelingLights
+        <Pendant key={position.x} position={position} light={i ? 5 : 0} />
       ))}
       {OVER_LOCKERS.map((position) => (
         <Pendant key={position.x} position={position} />
@@ -153,6 +153,13 @@ function Room({ stacked }: { stacked: boolean }) {
       <Plant kind="snake" seed={6} size={3.4} count={16} pot={[0.75, 1.3, "#b5583a"]} position={[-6.4, FLOOR_Y, -0.3]} />
       <Plant kind="monstera" seed={11} size={3.3} count={15} pot={[0.9, 1.5, "#d9d2c3"]} position={[LOCKERS_X + 13.1, FLOOR_Y, -0.2]} />
       <ArcLamp position={[LOCKERS_X + 14.7, FLOOR_Y, -1.1]} />
+
+      {/* Around the desk */}
+      <TrackLight from={[BOARD.x - 3.4, TRACK.y, TRACK.z]} to={[BOARD.x + 3.4, TRACK.y, TRACK.z]} heads={TRACK_HEADS} />
+      <WallShelf x={DESK_X + 5.6} y={3.6} width={3}>
+        <Plant kind="pothos" seed={45} size={1.2} count={13} drop={2} pot={[0.42, 0.6, "#b5583a"]} position={[-0.85, 0, 0.05]} />
+        <Row from={-0.2} to={1.1} y={0} z={-0.05} height={1} depth={0.8} thickness={0.15} seed={71} />
+      </WallShelf>
     </>
   );
 }

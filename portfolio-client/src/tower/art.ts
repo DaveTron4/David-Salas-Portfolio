@@ -10,6 +10,7 @@ export const loadFonts = () =>
     document.fonts.load(`600 40px "${FONT}"`),
     document.fonts.load(`700 40px "${FONT}"`),
     document.fonts.load(`40px "${FONT_LCD}"`),
+    document.fonts.load(`40px "Covered By Your Grace"`),
   ]);
 
 type Ctx = CanvasRenderingContext2D;

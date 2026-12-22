@@ -10,6 +10,8 @@ import Lockers from "./Lockers";
 import Letters from "./Letters";
 import Rig, { FOV, type Inset } from "./Rig";
 import Room from "./Room";
+import Board from "./Board";
+import Desk from "./Desk";
 import Station from "./Station";
 import Tower from "./Tower";
 
@@ -35,6 +37,9 @@ export interface SceneProps {
   /** Locker that is open in the experience section. */
   openJob: number | null;
   toggleJob: (i: number) => void;
+  /** Whether the phone on the desk is picked up. */
+  offHook: boolean;
+  onPhone: () => void;
 }
 
 /** Soft contact shadows where parts meet. Skipped on small screens to save battery. */
@@ -80,6 +85,8 @@ export default function Scene({
   stacked,
   openJob,
   toggleJob,
+  offHook,
+  onPhone,
 }: SceneProps) {
   useEffect(() => () => setCursor(""), []);
   return (
@@ -93,14 +100,16 @@ export default function Scene({
         gl.debug.checkShaderErrors = import.meta.env.DEV;
       }}
       role="img"
-      aria-label="A warm room with a concrete wall. The name David Salas hangs in steel letters under caged lamps. Below it, a CD tower and CD player stand on a wire rack with a walnut top, among books, plants and posters. To the right are tall red and blue lockers covered in stickers. Use the lists beside the scene to operate it by keyboard."
+      aria-label="A warm room with a concrete wall. The name David Salas hangs in steel letters under caged lamps. Below it, a CD tower and CD player stand on a wire rack with a walnut top, among books, plants and posters. To the right are tall red and blue lockers covered in stickers, then a corkboard about David above a desk with a rotary phone and an old computer. Use the lists beside the scene to operate it by keyboard."
     >
       <color attach="background" args={["#150e09"]} />
       <Rig progress={progress} inset={inset} stacked={stacked} openJob={openJob} reducedMotion={reducedMotion} />
       <Shadows stacked={stacked} />
-      <Room stacked={stacked} />
+      <Room stacked={stacked} progress={progress} />
       <Station stacked={stacked} />
       <Lockers openJob={openJob} onToggle={toggleJob} reducedMotion={reducedMotion} />
+      <Board />
+      <Desk offHook={offHook} onPhone={onPhone} reducedMotion={reducedMotion} />
       <Letters stacked={stacked} />
       <Tower out={out} toggleTray={toggleTray} reducedMotion={reducedMotion} />
       <Player loaded={loaded} controls={controls} readout={readout} />
