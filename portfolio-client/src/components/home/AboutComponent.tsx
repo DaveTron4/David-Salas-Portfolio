@@ -15,7 +15,7 @@ const AboutComponent = () => {
             About <span className="bg-gradient-to-r from-accent2 to-accent1 bg-clip-text text-transparent">Me</span>
           </h2>
           <p className="text-lg text-muted-foreground max-w-3xl mx-auto">
-            Senior Computer Science student building secure, scalable solutions
+            Software engineer building secure, scalable solutions
           </p>
         </motion.div>
 
@@ -48,19 +48,18 @@ const AboutComponent = () => {
               <h3 className="text-2xl font-bold mb-6 text-text-color">My Journey</h3>
               <div className="space-y-4 text-muted-foreground">
                 <p>
-                  As a senior Computer Science student at Georgia State University, I specialize in 
-                  full-stack development and cybersecurity. I'm passionate about transforming complex 
-                  challenges into elegant, secure software solutions that make a real impact.
+                  I'm a software engineer in Atlanta and a Computer Science graduate of Georgia State
+                  University. I specialize in full-stack development, and I'm passionate about turning
+                  complex challenges into elegant, secure software that makes a real impact.
                 </p>
                 <p>
-                  Currently serving as a CodePath Tech Fellow, I mentor aspiring developers while 
-                  continuously expanding my expertise in cloud security and advanced penetration testing. 
-                  My experience spans from building responsive web applications to implementing secure 
-                  backend systems with modern frameworks.
+                  I currently work as an Application Developer at Cummins Enterprises, building Power Apps
+                  used across 45 jobsites and automating onboarding workflows. Before that, I mentored 20+ students as
+                  a CodePath Tech Fellow and led software development for my university's SHPE chapter.
                 </p>
                 <p>
-                  I thrive on learning emerging technologies and contributing to projects that push 
-                  boundaries. Whether it's crafting user-centric interfaces or architecting scalable 
+                  I thrive on learning emerging technologies and contributing to projects that push
+                  boundaries. Whether it's crafting user-centric interfaces or architecting scalable
                   databases, I'm driven by the goal of learning and building impactful projects.
                 </p>
               </div>
