@@ -242,6 +242,11 @@
   color: var(--signal);
   font-weight: 600;
 }
+.contact-end {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1.5rem;
+}
 .contact-links a,
 .contact-end a {
   display: inline-flex;

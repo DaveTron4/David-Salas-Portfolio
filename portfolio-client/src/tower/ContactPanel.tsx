@@ -32,6 +32,7 @@ export default function ContactPanel({ copied, onCopy }: { copied: Copied; onCop
         ))}
       </ul>
       <p className="contact-end">
+        <a href="#about">More about me</a>
         <a href="#top">Back to the start</a>
       </p>
     </aside>

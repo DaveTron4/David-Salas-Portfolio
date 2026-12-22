@@ -8,76 +8,105 @@ import { contacts, email } from "./links";
 import Part from "./Part";
 
 const [W, H] = [6.1, 3.5];
-/** Where the links start and how tall each is, as shares of the screen. */
-const LEFT = 0.47;
-const FIRST_ROW = 0.37;
-const ROW = 0.132;
-
+const [PW, PH] = [1920, 1100];
 const FONT = '"Barlow Condensed"';
 
-const screenTexture = (hovered: number | null) =>
-  canvasTexture(1920, 1100, (g, w, h) => {
-    g.fillStyle = "#0b2fb0";
-    g.fillRect(0, 0, w, h);
-    // David's photo printed in blue ink
-    const photo = document.createElement("canvas");
-    photo.width = photo.height = h;
-    const p = photo.getContext("2d")!;
-    p.filter = "grayscale(1) contrast(1.15)";
-    p.drawImage(kit.portrait.image as CanvasImageSource, 0, 0, h, h);
-    p.filter = "none";
-    p.globalCompositeOperation = "multiply";
-    p.fillStyle = "#3f74ff";
-    p.fillRect(0, 0, h, h);
-    p.globalCompositeOperation = "screen";
-    p.fillStyle = "#04124f";
-    p.fillRect(0, 0, h, h);
-    // Fade into the background on the right
-    p.globalCompositeOperation = "destination-in";
-    const fade = p.createLinearGradient(h * 0.62, 0, h * 0.95, 0);
-    fade.addColorStop(0, "#000");
-    fade.addColorStop(1, "rgba(0,0,0,0)");
-    p.fillStyle = fade;
-    p.fillRect(0, 0, h, h);
-    const back = g.createLinearGradient(0, 0, w, h);
-    ["#2a5cf0", "#1238c4", "#081c78"].forEach((c, i) => back.addColorStop(i / 2, c));
-    g.fillStyle = back;
-    g.fillRect(0, 0, w, h);
-    g.drawImage(photo, -h * 0.04, 0);
+type Ctx = CanvasRenderingContext2D;
+type Rect = [x: number, y: number, w: number, h: number];
 
-    const x = w * LEFT + 34;
+interface Spot {
+  label: string;
+  at: Rect;
+  open: () => void;
+}
+
+/** Everything on the screen that can be pressed. */
+const SPOTS: Spot[] = [
+  { label: "More about me", at: [826, 600, 560, 128], open: () => document.getElementById("about")?.scrollIntoView() },
+  ...contacts.map((link, i) => ({
+    label: link.label,
+    at: [110 + i * 435, 876, 395, 164] as Rect,
+    open: () => {
+      if (link === email) window.location.href = link.href;
+      else window.open(link.href, "_blank", "noopener,noreferrer");
+    },
+  })),
+];
+
+const FACTS = ["Software engineer in Atlanta", "Application Developer at Cummins", "Computer Science, Georgia State"];
+
+const box = (g: Ctx, [x, y, w, h]: Rect, color: string, radius = 14) => {
+  g.fillStyle = color;
+  g.beginPath();
+  g.roundRect(x, y, w, h, radius);
+  g.fill();
+};
+
+/** Dusk over hills. */
+function wallpaper(g: Ctx) {
+  const sky = g.createLinearGradient(0, 0, 0, PH);
+  ["#12343b", "#2f6a68", "#e0a45c"].forEach((c, i) => sky.addColorStop([0, 0.5, 0.95][i], c));
+  g.fillStyle = sky;
+  g.fillRect(0, 0, PW, PH);
+  ["#22575a", "#174347", "#0d2d32"].forEach((color, i) => {
+    g.fillStyle = color;
+    g.beginPath();
+    g.moveTo(0, PH);
+    for (let x = 0; x <= PW; x += 20) g.lineTo(x, 700 + i * 110 + Math.sin(x / (330 - i * 50) + i * 2.1) * (80 - i * 15));
+    g.lineTo(PW, PH);
+    g.fill();
+  });
+}
+
+const screenTexture = (hovered: number | null) =>
+  canvasTexture(PW, PH, (g) => {
+    wallpaper(g);
     g.textBaseline = "middle";
-    g.fillStyle = "#f4f7ff";
-    g.font = `700 190px ${FONT}`;
-    g.fillText("DAVID SALAS", x, h * 0.21);
-    contacts.forEach(({ label, detail }, i) => {
-      const top = h * (FIRST_ROW + i * ROW);
+
+    // The "about me" window
+    box(g, [118, 72, 1700, 740], "rgba(0,0,0,.35)", 22);
+    box(g, [110, 56, 1700, 740], "#efe7d8", 20);
+    g.save();
+    g.beginPath();
+    g.roundRect(110, 56, 1700, 740, 20);
+    g.clip();
+    g.fillStyle = "#c9c4b8";
+    g.fillRect(110, 56, 1700, 88);
+    g.restore();
+    g.fillStyle = "#2a2521";
+    g.font = `700 60px ${FONT}`;
+    g.fillText("About me", 150, 104);
+    ["#8f8a80", "#8f8a80", "#d9502f"].forEach((color, i) => box(g, [1620 + i * 58, 80, 40, 40], color, 8));
+
+    g.drawImage(kit.portrait.image as CanvasImageSource, 150, 184, 600, 572);
+
+    g.fillStyle = "#1f1a17";
+    g.font = `700 168px ${FONT}`;
+    g.fillText("David Salas", 820, 270);
+    g.font = `600 84px ${FONT}`;
+    g.fillStyle = "#453c35";
+    FACTS.forEach((fact, i) => g.fillText(fact, 826, 388 + i * 82, 940));
+
+    SPOTS.forEach(({ label, at }, i) => {
+      const [x, y, w, h] = at;
       const on = hovered === i;
-      if (on) {
-        g.fillStyle = "#f4f7ff";
-        g.beginPath();
-        g.roundRect(w * LEFT, top + 6, w * (0.965 - LEFT), h * ROW - 12, 12);
-        g.fill();
-      }
-      const y = top + (h * ROW) / 2 + 4;
-      g.fillStyle = on ? "#0b2fb0" : "#f4f7ff";
-      g.font = `700 88px ${FONT}`;
-      g.fillText(label, x, y);
-      g.font = `600 60px ${FONT}`;
-      g.fillStyle = on ? "#0b2fb0" : "#b9ccff";
-      g.textAlign = "right";
-      g.fillText(detail, w * 0.965 - 34, y + 3);
+      const main = i === 0;
+      box(g, at, on ? "#f59a4a" : main ? "#231b16" : "#efe7d8", main ? 14 : 24);
+      g.fillStyle = main && !on ? "#f0e6d6" : "#231b16";
+      g.font = `700 ${main ? 80 : 96}px ${FONT}`;
+      g.textAlign = "center";
+      g.fillText(label, x + w / 2, y + h / 2 + 6);
       g.textAlign = "left";
     });
   });
 
-const rowAt = (e: ThreeEvent<MouseEvent>) => {
-  const { x, y } = e.uv!;
-  const row = Math.floor((1 - y - FIRST_ROW) / ROW);
-  return x > LEFT && row >= 0 && row < contacts.length ? row : null;
+const spotAt = (e: ThreeEvent<MouseEvent>) => {
+  const [x, y] = [e.uv!.x * PW, (1 - e.uv!.y) * PH];
+  const i = SPOTS.findIndex(({ at }) => x > at[0] && x < at[0] + at[2] && y > at[1] && y < at[1] + at[3]);
+  return i < 0 ? null : i;
 };
 
-/** Slim monitor with a light bar. The rows on its screen are links. Stands on y = 0. */
+/** Slim monitor with a light bar. It shows an about me, and its buttons work. Stands on y = 0. */
 export default function Monitor({ position }: { position: [number, number, number] }) {
   const [hovered, setHovered] = useState<number | null>(null);
   const invalidate = useThree((state) => state.invalidate);
@@ -86,9 +115,9 @@ export default function Monitor({ position }: { position: [number, number, numbe
     invalidate();
     return () => screen.dispose();
   }, [screen, invalidate]);
-  const hover = useCallback((row: number | null) => {
-    setHovered(row);
-    setCursor(row === null ? "" : "pointer");
+  const hover = useCallback((spot: number | null) => {
+    setHovered(spot);
+    setCursor(spot === null ? "" : "pointer");
   }, []);
 
   return (
@@ -102,16 +131,16 @@ export default function Monitor({ position }: { position: [number, number, numbe
           position={[0, 0.01, 0.047]}
           onPointerMove={(e) => {
             e.stopPropagation();
-            hover(rowAt(e));
+            hover(spotAt(e));
           }}
           onPointerOut={() => hover(null)}
           onClick={(e) => {
             e.stopPropagation();
-            const row = rowAt(e);
-            if (row === null) return;
-            const link = contacts[row];
-            if (link === email) window.location.href = link.href;
-            else window.open(link.href, "_blank", "noopener,noreferrer");
+            const spot = spotAt(e);
+            if (spot === null) return;
+            // The camera may move off without the mouse moving
+            hover(null);
+            SPOTS[spot].open();
           }}
         >
           <planeGeometry args={[W, H]} />

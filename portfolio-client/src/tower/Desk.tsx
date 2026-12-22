@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { canvasTexture, noise } from "./art";
 import Row from "./Books";
 import Chair from "./Chair";
-import { StarOrb, WallShelf } from "./Decor";
+import { WallShelf } from "./Decor";
 import { kit } from "./kit";
 import { GlowLamp, TaskLamp } from "./Lamps";
 import { DESK_LAMP, DESK_X, FLOOR_Y, SHELF_LAMP, WALL_Z } from "./layout";
@@ -444,8 +444,7 @@ function Desk({ copied, onPhone }: { copied: boolean; onPhone: () => void }) {
         <Row from={-3.9} to={-2.35} y={0} z={-0.05} height={1.35} depth={0.9} thickness={0.2} seed={73} />
         <Manga x={-2} set={MANGA[0]} />
         <Manga x={-0.2} set={MANGA[1]} />
-        <StarOrb position={[1.55, 0, 0.1]} />
-        <Plant kind="monstera" seed={61} size={1.15} count={9} pot={[0.36, 0.52, "#e3ddcf"]} position={[3.05, 0, 0]} />
+        <Plant kind="monstera" seed={61} size={1.15} count={9} pot={[0.36, 0.52, "#e3ddcf"]} position={[2.55, 0, 0]} />
       </WallShelf>
       <WallMask position={[4.45, 5.75, WALL_Z + 0.09]} width={1.9} />
       <WallShelf x={7.1} y={6.1} width={2}>
