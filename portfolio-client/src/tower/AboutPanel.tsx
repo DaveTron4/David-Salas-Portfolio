@@ -18,13 +18,16 @@ export default function AboutPanel() {
       </p>
       <p>
         I'm an Application Developer at Cummins Enterprises, where I build applications that solve problems for
-        different departments.
+        different departments. My apps are used across 45 jobsites and save each foreman 30 to 60 minutes.
       </p>
       <p>
         Before that, I mentored more than 20 students at CodePath and led software development for my university's SHPE
-        chapter.
+        chapter. My team also won first place for Best Feature at Hacklanta 2026.
       </p>
-      <p>I'm passionate about making apps that solve real-world problems and make people's jobs easier.</p>
+      <p>
+        I'm passionate about making apps that solve real-world problems and make people's jobs easier. I'm looking for
+        roles where I can put my skills to use and make software that has an impact on the world.
+      </p>
       <div className="tower-actions">
         <a className="tower-primary" href="#contact">
           Get in touch
