@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { follow, unfollow } from "./sound";
 import { findSong, type Song } from "./songs";
 
 export type MusicStatus = "idle" | "loading" | "playing" | "paused" | "error";
@@ -52,6 +53,7 @@ export function useMusic() {
     request.current++;
     hasSong.current = false;
     audioRef.current?.pause();
+    unfollow();
     setSong(null);
     setSeconds(0);
     setStatus("idle");
@@ -89,6 +91,7 @@ export function useMusic() {
       setSong(found);
       const audio = audioRef.current!;
       audio.src = found.previewUrl;
+      follow(found.previewUrl, () => audio.currentTime);
       hasSong.current = true;
       await play();
     },

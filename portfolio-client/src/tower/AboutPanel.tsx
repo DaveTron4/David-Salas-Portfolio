@@ -6,7 +6,7 @@ const FACTS = [
   ["Studied", "B.S. in Computer Science, Georgia State University, 2026"],
   ["Speaks", "English and Spanish"],
   ["Plays", "League of Legends, Hollow Knight, Minecraft, God of War Ragnarök"],
-  ["Watches", "One Piece, Berserk, Evangelion, Gintama, GTO, Dragon Ball"],
+  ["Watches", "One Piece, Berserk, Evangelion, Gintama, GTO, Dragon Ball, JoJo's Bizarre Adventure"],
   ["Listens to", bands.join(", ")],
 ];
 

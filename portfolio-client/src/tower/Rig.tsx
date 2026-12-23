@@ -79,7 +79,7 @@ export default function Rig({
     // On phones only the tower and player fit; the rest of the station passes by on the way.
     const station = phone ? facing(new THREE.Vector3(0, 1.3, 0), 5.9, 5.4, [0, 2]) : facing(new THREE.Vector3(-0.5, 1.1, 0), 10.6, 8.4, [0, 2.4]);
     const bankWidth = LOCKER_COLUMNS * LOCKER_W;
-    const lockers = facing(new THREE.Vector3(LOCKERS_X + bankWidth / 2 + 0.2, phone ? -0.4 : 0.3, LOCKER_FRONT), bankWidth + (phone ? 0.8 : 1.6), phone ? 13.2 : 14.8, [-4.5, 1.2]);
+    const lockers = facing(new THREE.Vector3(LOCKERS_X + bankWidth / 2 + 0.2, phone ? 0.6 : 0.8, LOCKER_FRONT), bankWidth + (phone ? 0.8 : 1.6), phone ? 15.4 : 16.2, [-4.5, 1.2]);
     const about = facing(new THREE.Vector3(BOARD.x, BOARD.y - (phone ? 0 : 0.6), WALL_Z), BOARD.w + (phone ? 0.7 : 4.6), phone ? 5.4 : 8, [-1.4, -0.4]);
     const contact = phone ? facing(new THREE.Vector3(DESK_X, 3.6, 0), 11.4, 9.6, [0.4, 3.4]) : facing(new THREE.Vector3(DESK_X + 0.2, 3.7, 0), 17, 13, [-0.8, 4]);
     return {

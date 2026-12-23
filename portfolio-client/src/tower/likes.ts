@@ -289,6 +289,36 @@ export const LIKES: Item[] = [
       g.stroke();
     }
   }) },
+  // JoJo's Bizarre Adventure: the rumbling sound drawn around tense moments
+  { w: 1.15, h: 0.86, draw: unit((g) => {
+    // One "go": a hook of three strokes with two marks beside it
+    const go = (x: number, y: number, s: number, turn: number) => {
+      g.save();
+      g.translate(x, y);
+      g.rotate(turn);
+      g.scale(s, s);
+      for (const [color, grow] of [["#2a0f3d", 3.4], ["#c936c4", 0]] as const) {
+        g.lineJoin = "miter";
+        g.strokeStyle = color;
+        g.lineWidth = grow * 2;
+        for (const shape of [
+          [[-15, -13], [12, -16], [10, 17], [3, 16], [4, -7], [-14, -4]],
+          [[-17, 9], [11, 7], [10, 17], [-16, 19]],
+          [[14, -24], [18, -25], [20, -15], [16, -14]],
+          [[21, -26], [25, -27], [27, -17], [23, -16]],
+        ]) {
+          poly(g, color, shape);
+          if (!grow) continue;
+          g.closePath();
+          g.stroke();
+        }
+      }
+      g.restore();
+    };
+    go(22, 50, 0.95, -0.14);
+    go(51, 39, 0.82, 0.02);
+    go(76, 27, 0.66, 0.12);
+  }) },
   // Music: CD
   { w: 0.8, h: 0.8, draw: (g, w) => {
     disc(g, w / 2, w / 2, w / 2, "#cfd6de");

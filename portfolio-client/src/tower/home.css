@@ -232,32 +232,9 @@ html.is-locked {
   font-weight: 700;
 }
 .pills {
-  position: relative;
-  flex: none;
-  margin-inline: -1.75rem;
-  overflow: hidden;
-  mask: linear-gradient(90deg, #0000, #000 1.75rem calc(100% - 1.75rem), #0000);
-}
-.pills-track {
   display: flex;
-  width: max-content;
-  animation: drift 30s linear infinite;
-}
-.pills-track.is-reverse {
-  animation-direction: reverse;
-}
-.pills:is(:hover, :focus-visible) .pills-track {
-  animation-play-state: paused;
-}
-@keyframes drift {
-  to {
-    transform: translateX(-50%);
-  }
-}
-.pills ul {
-  display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
-  padding: 0.2rem 0.5rem 0.2rem 0;
 }
 .pill {
   padding: 0.35rem 0.85rem;
@@ -267,25 +244,7 @@ html.is-locked {
   font-weight: 600;
   white-space: nowrap;
 }
-.home-page .pills:focus-visible {
-  outline-offset: -3px;
-}
 @media (prefers-reduced-motion: reduce) {
-  .pills {
-    margin-inline: 0;
-    mask: none;
-  }
-  .pills-track {
-    width: auto;
-    animation: none;
-  }
-  .pills ul {
-    flex-wrap: wrap;
-  }
-  .pills ul[aria-hidden],
-  .pill.is-copy {
-    display: none;
-  }
   .loader i {
     animation: none;
   }
@@ -513,9 +472,6 @@ html.is-locked {
   }
   .tower-panel h2 {
     font-size: 2.4rem;
-  }
-  .pills {
-    margin-inline: -1.25rem;
   }
   .tower-deck {
     margin-inline: -1.25rem;

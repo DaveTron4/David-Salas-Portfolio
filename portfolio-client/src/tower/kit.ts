@@ -52,8 +52,10 @@ export interface Kit {
   clayNormal: THREE.Texture;
   clayMap: THREE.Texture;
   glazeMap: THREE.Texture;
-  /** Polished metal that mirrors the room. */
+  /** Smooth metal on small parts. */
   polished: THREE.Material;
+  /** Brushed nickel with a soft shine. */
+  satin: THREE.Material;
   /** Leaf cut out of a scan, for vines. */
   leaf: THREE.Texture;
   /** Foggy woods on the monitor. */
@@ -222,7 +224,8 @@ async function build() {
       normalScale: new THREE.Vector2(2.5, 2.5),
       roughness: 0.9,
     }),
-    polished: new THREE.MeshStandardMaterial({ color: "#e4e6e8", metalness: 1, roughness: 0.07, envMapIntensity: 3 }),
+    polished: new THREE.MeshStandardMaterial({ color: "#e4e6e8", metalness: 1, roughness: 0.3, envMapIntensity: 2 }),
+    satin: new THREE.MeshStandardMaterial({ color: "#928f89", metalness: 0.92, roughness: 0.36, envMapIntensity: 2.4 }),
     leaf,
     wallpaper,
     lockerRed: plastic("#b3201c", { map: paint, roughness: 0.38, metalness: 0.1 }),

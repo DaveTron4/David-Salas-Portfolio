@@ -41,6 +41,10 @@ export const BOOKS: BookInfo[] = [
   ...volumes("evangelion", "Evangelion", { kind: "manga", author: "Yoshiyuki Sadamoto", color: "#4a2a80", ink: "#8be34c" }, [1, 2, 3, 9, 10, 11, 13, 14]),
   ...volumes("gto", "GTO", { kind: "manga", author: "Toru Fujisawa", color: "#d9a21d", ink: "#1b1712" }, [1, 2, 3, 4, 5, 6, 7, 8]),
   ...volumes("dragonball", "Dragon Ball", { kind: "manga", author: "Akira Toriyama", color: "#e9731c", ink: "#fff3d6" }, [1, 3, 4, 6, 7, 9, 11, 12]),
+  // Hardcovers, in three of its parts
+  ...volumes("jojo3", "JoJo Part 3", { kind: "manga", author: "Hirohiko Araki", color: "#15161c", ink: "#f0ede4" }, [1, 3, 7]),
+  ...volumes("jojo4", "JoJo Part 4", { kind: "manga", author: "Hirohiko Araki", color: "#5b1a6b", ink: "#f6d25c" }, [1, 4, 7]),
+  ...volumes("jojo5", "JoJo Part 5", { kind: "manga", author: "Hirohiko Araki", color: "#a4661a", ink: "#fff3d6" }, [1, 5]),
 ];
 
 /** Width, height and thickness in scene units: a hardcover, a paperback manual and a tankobon. */
@@ -163,7 +167,7 @@ function standing(info: BookInfo) {
           ? [cx + 4 + u * 3, cy + 2 + v * (CELL_H - 4)]
           : face === 4
             ? [cx + COVER_W + 2 + u * (SPINE_W - 4), cy + 2 + v * (CELL_H - 4)]
-            : [px + 4 + (face === 5 ? u : v) * 100, py + 4 + (face === 5 ? v : u) * 100];
+            : [px + 4 + u * 100, py + 4 + v * 100];
     uv.setXY(i, at[0] / tw, 1 - at[1] / th);
   }
   return geometry;

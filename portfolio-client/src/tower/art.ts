@@ -420,64 +420,6 @@ export const glowTexture = (stops: readonly string[]) =>
     g.fillRect(0, 0, w, h);
   });
 
-/** Flowers and leaves in leaded glass, wrapped once around a dome. */
-export const leadedGlassTexture = () =>
-  canvasTexture(2048, 512, (g, w, h) => {
-    const lead = "#17100a";
-    g.lineJoin = "round";
-    const pane = (fill: string, path: () => void, line = 7) => {
-      g.beginPath();
-      path();
-      g.closePath();
-      g.fillStyle = fill;
-      g.fill();
-      // Streaks in the glass
-      g.save();
-      g.clip();
-      for (let i = 0; i < 3; i++) {
-        g.fillStyle = i % 2 ? "rgba(255,255,255,.13)" : "rgba(80,30,0,.12)";
-        g.fillRect(0, Math.random() * h, w, 6 + Math.random() * 26);
-      }
-      g.restore();
-      g.strokeStyle = lead;
-      g.lineWidth = line;
-      g.stroke();
-    };
-    const creams = ["#f3cf85", "#f0bf66", "#f7dfa8", "#eeb558", "#f5d592"];
-    const rows = 7;
-    for (let r = 0; r < rows; r++) {
-      const [top, bottom] = [(r / rows) * h, ((r + 1) / rows) * h];
-      const n = 34;
-      for (let i = 0; i < n; i++) {
-        const [a, b] = [((i + (r % 2) / 2) / n) * w, ((i + 1 + (r % 2) / 2) / n) * w];
-        pane(creams[(i * 3 + r * 2) % creams.length], () => g.rect(a, top, b - a, bottom - top), 5);
-      }
-    }
-    const petals = [["#e8762a", "#f29a3c"], ["#d9a5c9", "#b98cc4"], ["#f0b62e", "#f6cf5a"], ["#d8483a", "#e86a4c"]];
-    for (let f = 0; f < 12; f++) {
-      const [cx, cy, r] = [((f + 0.5) / 12) * w, h * (f % 2 ? 0.7 : 0.48), h * (f % 2 ? 0.17 : 0.14)];
-      for (const side of [-1, 1])
-        pane(side > 0 ? "#6f9a3f" : "#4f7f3a", () => {
-          g.moveTo(cx + side * r * 0.6, cy + r * 0.5);
-          g.quadraticCurveTo(cx + side * r * 1.9, cy + r * 0.2, cx + side * r * 1.9, cy + r * 1.5);
-          g.quadraticCurveTo(cx + side * r * 0.9, cy + r * 1.7, cx + side * r * 0.6, cy + r * 0.5);
-        });
-      for (let p = 0; p < 6; p++) {
-        const a = (p / 6) * Math.PI * 2 + f;
-        const at = (turn: number, k: number): [number, number] => [cx + Math.cos(a + turn) * r * k, cy + Math.sin(a + turn) * r * k];
-        pane(petals[f % 4][p % 2], () => {
-          g.moveTo(cx, cy);
-          g.bezierCurveTo(...at(-0.62, 0.7), ...at(-0.45, 1.25), ...at(0, 1.22));
-          g.bezierCurveTo(...at(0.45, 1.25), ...at(0.62, 0.7), cx, cy);
-        });
-      }
-      pane("#ffe07a", () => g.arc(cx, cy, r * 0.24, 0, 7), 6);
-    }
-    g.fillStyle = lead;
-    g.fillRect(0, h - 12, w, 12);
-    g.fillRect(0, 0, w, 10);
-  });
-
 export const SPINES = 23;
 const CLOTH = ["#6d2420", "#1f3a3d", "#c9b48a", "#2a2d45", "#8a5a24", "#3d4a30", "#d8cdb6", "#5a2c3c", "#23211f", "#a8492a", "#48606b", "#b98a35"];
 

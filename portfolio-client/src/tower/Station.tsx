@@ -3,12 +3,12 @@ import Row, { Library } from "./Books";
 import { Cord, Outlet } from "./Cords";
 import { StarOrb, StrawHat } from "./Decor";
 import { kit } from "./kit";
-import { BubbleLamp, PlanterLamp } from "./Lamps";
-import { FLOOR_Y, plugAt, WALL_Z } from "./layout";
+import { BubbleLamp } from "./Lamps";
+import { FLOOR_Y, plugAt } from "./layout";
 import { lineUp, type Placed } from "./library";
 import { mergeRods } from "./merge";
 import Part from "./Part";
-import Potted, { Foliage, Vine } from "./Plants";
+import Potted from "./Plants";
 import Scope from "./Scope";
 import { Ledge } from "./Shelves";
 import Speaker from "./Speaker";
@@ -70,22 +70,10 @@ const READING: Placed[] = [
   { id: "yellowface", at: [-3.7, 0.42, -0.55], pose: "flat", turn: -0.08 },
 ];
 const MANUALS = lineUp(["pragmatic", "clean-code", "design-things", "grokking"], 1.35, MIDDLE_Y + 0.04, -0.2);
-/** End of the arm that holds the lamp with the plant. */
-const HOOK: [number, number, number] = [4.3, 7.1, -0.6];
 /** Outlet beside the rack. */
 const OUTLET = [5.45, -4.6] as const;
 
 function Station({ stacked, playing }: { stacked: boolean; playing: boolean }) {
-  const bracket = useMemo(() => {
-    const [x, y, z] = HOOK;
-    return mergeRods([
-      { from: [x, y, WALL_Z], to: [x, y, z - 0.03], r: 0.045 },
-      { from: [x, y - 0.75, WALL_Z + 0.04], to: [x, y, z - 0.75], r: 0.03 },
-      { from: [x, y, WALL_Z], to: [x, y, WALL_Z + 0.06], r: 0.2 },
-      { from: [x, y - 0.75, WALL_Z], to: [x, y - 0.75, WALL_Z + 0.05], r: 0.11 },
-    ], 20);
-  }, []);
-  useEffect(() => () => bracket.dispose(), [bracket]);
   return (
     <>
       <Rack />
@@ -103,15 +91,6 @@ function Station({ stacked, playing }: { stacked: boolean; playing: boolean }) {
       <Ledge x={-3.55} y={2.85} width={5.3}>
         <Library books={TRILOGY} />
       </Ledge>
-
-      {/* Hangs low, over the tower, so the CDs can be read */}
-      <mesh geometry={bracket} material={kit.brass} castShadow />
-      <PlanterLamp position={[HOOK[0], 4.6, HOOK[2]]} cord={HOOK[1] - 5.8}>
-        <Foliage model="fern" size={0.3} turn={0.5} />
-        <Vine rim={0.6} drop={1.5} count={11} seed={27} leaf={0.36} />
-      </PlanterLamp>
-      <Cord points={[HOOK, [HOOK[0], HOOK[1] + 0.06, -1.3], [HOOK[0], HOOK[1] - 0.05, -2.2], [5, HOOK[1] - 0.7, -2.33], [5.3, HOOK[1] - 1.8, -2.34], [5.35, 1, -2.34], [5.5, -2.6, -2.3], plugAt(OUTLET[0] + 0.85, OUTLET[1])]} color="#e6dfd0" />
-      <Outlet x={OUTLET[0] + 0.85} y={OUTLET[1]} plugs={["#e6dfd0", null]} />
 
       <Speaker position={[-3.45, MIDDLE_Y + 0.04, -0.2]} turn={0.12} />
       <Speaker position={[3.6, MIDDLE_Y + 0.04, -0.2]} turn={-0.12} />

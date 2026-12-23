@@ -1,7 +1,7 @@
 import { useEffect, useRef, type RefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Bloom, EffectComposer, N8AO, ToneMapping } from "@react-three/postprocessing";
-import { ToneMappingMode } from "postprocessing";
+import { ToneMappingMode, type BloomEffect } from "postprocessing";
 import * as THREE from "three";
 import { cds } from "./cds";
 import { approach, frameStep, heldDistance, moved, setCursor } from "./layout";
@@ -48,6 +48,23 @@ export interface SceneProps {
   onReady: () => void;
 }
 
+/**
+ * Lamplight on shiny edges can be thousands of times brighter than the room, or overflow. The glow would
+ * then flash, or black out the whole picture. This is as bright as a pixel may get; bulbs are about 5.
+ */
+const BRIGHTEST = 16;
+THREE.ShaderChunk.opaque_fragment += `\ngl_FragColor.rgb = mix(vec3(0.0), min(gl_FragColor.rgb, vec3(${BRIGHTEST.toFixed(1)})), greaterThanEqual(gl_FragColor.rgb, vec3(0.0)));`;
+/** The same for whatever the contact shadows pass on. A broken pixel then stays a single pixel. */
+const guardGlow = (bloom: BloomEffect | null) => {
+  if (!bloom) return;
+  const { luminanceMaterial } = bloom;
+  luminanceMaterial.fragmentShader = luminanceMaterial.fragmentShader.replace(
+    "texture2D(inputBuffer,vUv);",
+    `$&texel.rgb=mix(vec3(0.0),min(texel.rgb,vec3(${BRIGHTEST.toFixed(1)})),greaterThanEqual(texel.rgb,vec3(0.0)));`,
+  );
+  luminanceMaterial.needsUpdate = true;
+};
+
 /** Soft contact shadows where parts meet. Skipped on small screens to save battery. */
 function Effects() {
   const small = useThree(({ size }) => size.width < 600);
@@ -58,7 +75,7 @@ function Effects() {
   ) : (
     <EffectComposer multisampling={4}>
       <N8AO aoRadius={0.4} distanceFalloff={0.6} intensity={2.6} quality="medium" halfRes />
-      <Bloom mipmapBlur intensity={0.55} luminanceThreshold={1} luminanceSmoothing={0.3} />
+      <Bloom ref={guardGlow} mipmapBlur intensity={0.55} luminanceThreshold={1} luminanceSmoothing={0.3} />
       <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
     </EffectComposer>
   );
@@ -155,7 +172,7 @@ export default function Scene({
         gl.debug.checkShaderErrors = import.meta.env.DEV;
       }}
       role="img"
-      aria-label="A warm room with a concrete wall. David Salas Carrascal is written in red neon under caged lamps. Below it, a CD tower, a CD player and an oscilloscope stand on a wire rack with a walnut top, among books, plants and posters. To the right are red and blue lockers covered in stickers, then a corkboard about David with photos, a calendar and keychains, and a walnut desk with a monitor, a retro keyboard and a PC tower under shelves of plants and books. Use the lists beside the scene to operate it by keyboard."
+      aria-label="A warm room with a concrete wall. David Salas Carrascal is written in red neon under caged lamps. Below it, a CD tower, a CD player and an oscilloscope stand on a wire rack with a walnut top, among books, plants and posters. To the right, a green shelf holds manga and a Totoro lamp, next to red and blue lockers covered in stickers with a Rei plush on top, then a corkboard about David with photos, a calendar and keychains, and a walnut desk with a monitor, a retro keyboard and a PC tower under shelves of plants and books. Use the lists beside the scene to operate it by keyboard."
     >
       <color attach="background" args={["#150e09"]} />
       <Rig progress={progress} flight={flight} inset={inset} stacked={stacked} openJob={openJob} reducedMotion={reducedMotion} />

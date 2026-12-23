@@ -5,8 +5,8 @@ import { corkTexture, pinned, pinnedTexture, type Pinned } from "./boardArt";
 import { kit } from "./kit";
 import { Cord, Outlet } from "./Cords";
 import Framed from "./Framed";
-import { DonutLamp, TiffanyLamp, WallLamp } from "./Lamps";
-import { BOARD, FLOOR_Y, plugAt, TIFFANY, WALL_LAMP, WALL_Z } from "./layout";
+import { WallLamp } from "./Lamps";
+import { BOARD, FLOOR_Y, plugAt, WALL_LAMP, WALL_Z } from "./layout";
 import { mergeBoxes, mergeRods } from "./merge";
 import { Thing } from "./Objects";
 import Part from "./Part";
@@ -14,8 +14,6 @@ import Plush from "./Plush";
 import Potted from "./Plants";
 
 const RAIL = 0.17;
-/** Outlet left of the sideboard. */
-const SOCKET = [BOARD.x - 5.1, -4.6] as const;
 
 function Pin({ color, ...props }: { color: string; position: [number, number, number] }) {
   return (
@@ -126,7 +124,14 @@ function Sideboard() {
       <mesh geometry={doors} material={kit.playerWood} castShadow receiveShadow />
       <mesh geometry={legs} material={kit.blackSteel} castShadow />
       <Row kind="records" from={-1.35} to={1.35} y={-h + 0.24} z={-0.8} height={3.1} depth={2.6} thickness={0.06} seed={81} />
-      <TiffanyLamp position={[TIFFANY.x - BOARD.x, 0, TIFFANY.z]} scale={1.28} />
+      <Library
+        books={[
+          { id: "jojo5-1", at: [-3.25, 0, -1.75], pose: "front", back: 0.16, turn: 0.1 },
+          { id: "jojo4-4", at: [-3.1, 0, -0.55], pose: "flat", turn: 0.12 },
+          { id: "jojo4-7", at: [-3.05, 0.2, -0.55], pose: "flat", turn: -0.06 },
+          { id: "jojo5-5", at: [-3.12, 0.4, -0.52], pose: "flat", turn: 0.2 },
+        ]}
+      />
       <Library books={[{ id: "yellowface", at: [-0.95, 0, -0.7], pose: "flat", turn: 1.5 }, { id: "babel", at: [-0.92, 0.42, -0.7], pose: "flat", turn: 1.62 }]} />
       <Potted pot={{ kind: "bowl", color: "#ece1c6", second: "#ece1c6" }} r={0.5} grow={{ model: "haworthia", size: 1.1 }} position={[-0.95, 0.84, -0.75]} />
       <Thing model="bottlevase" position={[0.95, 0, -1.3]} scale={0.7} />
@@ -158,11 +163,6 @@ function Board() {
   return (
     <>
     <Sideboard />
-    <DonutLamp position={[BOARD.x - 5.55, 7.4, WALL_Z + 0.36]} />
-    <Cord points={[[BOARD.x - 5.65, 6.9, WALL_Z + 0.1], [BOARD.x - 5.6, 3.6, WALL_Z + 0.06], [BOARD.x - 5.3, -3.6, WALL_Z + 0.08], plugAt(...SOCKET)]} color="#d8412a" />
-    <Cord points={[[TIFFANY.x - 0.5, 0.05, TIFFANY.z - 0.4], [TIFFANY.x - 1, 0.04, -2.1], [TIFFANY.x - 1.25, -0.5, -2.26], [TIFFANY.x - 1.5, -3.6, WALL_Z + 0.14], plugAt(...SOCKET, true)]} />
-    <Outlet x={SOCKET[0]} y={SOCKET[1]} plugs={["#d8412a", "#15130f"]} />
-
     {/* Orange lamp over a print, between the board and the desk */}
     <WallLamp position={WALL_LAMP.toArray()} reach={WALL_LAMP.z - WALL_Z} />
     <Cord points={[[WALL_LAMP.x, WALL_LAMP.y + 0.42, WALL_Z + 0.08], [WALL_LAMP.x - 0.5, WALL_LAMP.y - 0.5, WALL_Z + 0.06], [WALL_LAMP.x - 1.35, WALL_LAMP.y - 1.9, WALL_Z + 0.05], [WALL_LAMP.x - 1.45, 1, WALL_Z + 0.05], [WALL_LAMP.x - 1.4, -3.6, WALL_Z + 0.08], plugAt(WALL_LAMP.x - 1.35, -4.6)]} color="#e0491c" />

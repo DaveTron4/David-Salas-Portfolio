@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useRef, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { BACKLIGHT, BOARD, CEILING_LAMPS, DESK_LAMP_BULB, DESK_X, LOCKERS_X, moved, NAME_Y, SHELF_LIGHT, shadowIn, smooth, TIFFANY, TRACK, WALL_LAMP, WALL_Z, type Zone } from "./layout";
+import { BACKLIGHT, BOARD, CEILING_LAMPS, DESK_LAMP_BULB, DESK_X, LOCKERS_X, moved, NAME_Y, SHELF_LIGHT, shadowIn, smooth, TRACK, WALL_LAMP, WALL_Z, type Zone } from "./layout";
 import { flicker, time } from "./life";
 
 type Position = [number, number, number];
@@ -44,7 +44,7 @@ const BEAMS: { zone: Zone; handover: number; near: Beam; far: Beam }[] = [
     zone: "lockers",
     handover: 2.85,
     near: { from: [LOCKERS_X + 4, 11, 12.5], to: [LOCKERS_X + 5.8, 0.4, 0], angle: 0.64, intensity: 215, color: AMBER },
-    // The chrome lamp on the desk
+    // The lamp on the desk
     far: { from: DESK_LAMP_BULB.toArray(), to: DESK_LAMP_BULB.clone().add(new THREE.Vector3(0.9, -3.6, 0.9)).toArray(), angle: 1.02, intensity: 120, color: "#ffc98c" },
   },
 ];
@@ -55,9 +55,8 @@ const FAR_BULBS: Bulb[] = [
   { at: WALL_LAMP.clone().add(new THREE.Vector3(0, -0.35, 0)), intensity: 15, color: "#ff9a50" },
   { at: SHELF_LIGHT, intensity: 9, color: "#ffc268" },
 ];
-/** The neon name lights the wall and the room in front of it, then its light moves to the glass lamp on the sideboard. */
+/** The neon name lights the wall and the room in front of it. */
 const NEON: Bulb = { at: new THREE.Vector3(0, NAME_Y - 0.2, 0.9), intensity: 26, color: "#ff2a16" };
-const SIDEBOARD: Bulb = { at: TIFFANY.clone().add(new THREE.Vector3(0, 1.9, 0)), intensity: 11, color: "#ffb566" };
 
 function TravelingBeam({ beam: { zone, handover, near, far }, progress, detail }: { beam: (typeof BEAMS)[number]; progress: RefObject<number>; detail: number }) {
   const spot = useRef<THREE.SpotLight>(null!);
@@ -105,7 +104,7 @@ function TravelingBeam({ beam: { zone, handover, near, far }, progress, detail }
   );
 }
 
-function TravelingBulb({ near, far, progress, flickers = false }: { near: Bulb; far: Bulb | undefined; progress: RefObject<number>; flickers?: boolean }) {
+function TravelingBulb({ near, far, progress, flickers = false }: { near: Bulb; far?: Bulb; progress: RefObject<number>; flickers?: boolean }) {
   const bulb = useRef<THREE.PointLight>(null!);
   useFrame(() => {
     const { arrived, level } = levels(progress.current, BEAMS[0].handover);
@@ -131,7 +130,7 @@ export default function TravelingLights({ progress, stacked, detail }: { progres
       {CEILING_LAMPS[stacked ? "stacked" : "wide"].map((near, i) => (
         <TravelingBulb key={near.x} near={{ at: near, intensity: 6, color: "#ffa050" }} far={FAR_BULBS[i]} progress={progress} />
       ))}
-      <TravelingBulb near={NEON} far={SIDEBOARD} progress={progress} flickers />
+      <TravelingBulb near={NEON} progress={progress} flickers />
     </>
   );
 }

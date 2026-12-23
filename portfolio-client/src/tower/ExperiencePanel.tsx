@@ -63,10 +63,10 @@ export default function ExperiencePanel({
           </ol>
           <h3>Skills</h3>
           <div className="skill-rows">
-            {skills.map(({ group, items }, i) => (
+            {skills.map(({ group, items }) => (
               <div key={group}>
                 <h4>{group}</h4>
-                <Pills items={items} label={group} reverse={i % 2 === 1} />
+                <Pills items={items} label={group} />
               </div>
             ))}
           </div>

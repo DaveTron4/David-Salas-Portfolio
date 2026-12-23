@@ -8,7 +8,7 @@ import { Cord, Outlet } from "./Cords";
 import Framed from "./Framed";
 import Keyboard from "./Keyboard";
 import { kit } from "./kit";
-import { ChromeLamp, MiniLamp } from "./Lamps";
+import { DeskLamp, MiniLamp } from "./Lamps";
 import { DESK_HALF, DESK_LAMP, DESK_LAMP_BULB, DESK_X, FLOOR_Y, plugAt, ROOM_RIGHT, SHELF_LIGHT } from "./layout";
 import { lineUp, type Placed } from "./library";
 import { time } from "./life";
@@ -392,7 +392,7 @@ function Desk() {
       <PenCup position={[-3.35, 0, 0.2]} />
       <Coffee position={[-3.55, 0, 1.75]} />
       <Headphones position={[4.35, 0, 1.35]} turn={-0.35} />
-      <ChromeLamp position={[DESK_LAMP.x - DESK_X, 0, DESK_LAMP.z]} head={DESK_LAMP_BULB.clone().sub(DESK_LAMP).toArray()} />
+      <DeskLamp position={[DESK_LAMP.x - DESK_X, 0, DESK_LAMP.z]} head={DESK_LAMP_BULB.clone().sub(DESK_LAMP).toArray()} />
       <Potted pot={{ kind: "bowl", color: "#e8dcc0", second: "#e8dcc0" }} r={0.42} grow={{ model: "haworthia", size: 0.95 }} position={[3.15, 0, 0.35]} />
 
       <LadderShelves ladders={LADDERS} bottom={5.5} top={11.6} boards={BOARDS}>

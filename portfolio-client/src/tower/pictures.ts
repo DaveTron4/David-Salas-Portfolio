@@ -25,11 +25,13 @@ export const BOARD_PHOTOS: string[] = ["/tower/photos/atlanta.webp", "/tower/pho
 
 /** Texture of the plush keychain. */
 export const CHARM = "/tower/photos/charm.webp";
+/** Cutout of the Rei plush. */
+export const REI = "/tower/rei.webp";
 
 const images = new Map<string, HTMLImageElement>();
 export async function loadPictures() {
   await Promise.allSettled(
-    [...Object.values(ART), ...POSTCARDS, ...TRIP_PHOTOS, ...BOARD_PHOTOS, CHARM].map(async (file) => {
+    [...Object.values(ART), ...POSTCARDS, ...TRIP_PHOTOS, ...BOARD_PHOTOS, CHARM, REI].map(async (file) => {
       const image = new Image();
       image.src = file;
       await image.decode();

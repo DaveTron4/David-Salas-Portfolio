@@ -6,18 +6,21 @@ import { kit } from "./kit";
 import { time } from "./life";
 import { mergeBoxes, mergeRods, type Box } from "./merge";
 import Part from "./Part";
+import { readTraces, traces } from "./sound";
 
 const [W, H, D] = [3.3, 1.62, 2.4];
 const SCREEN: [number, number] = [1.28, 1.04];
 const SCREEN_X = -0.82;
 
-/** Two traces on a phosphor screen. They grow when music plays. */
+/** Two traces on a phosphor screen: the song that plays and its bass, or made-up waves when there is no sound to show. */
 const TRACE = {
   vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
   fragmentShader: `
     varying vec2 vUv;
     uniform float uTime;
     uniform float uLoud;
+    uniform float uReal;
+    uniform sampler2D uTraces;
     float wave(float x, float t) {
       float beat = 0.55 + 0.45 * pow(abs(sin(t * 2.1)), 3.0);
       float busy = sin(x * 21.0 - t * 5.0) * 0.5 + sin(x * 47.0 + t * 8.0) * 0.28 + sin(x * 83.0 - t * 13.0) * 0.2;
@@ -29,16 +32,18 @@ const TRACE = {
     }
     float line(float y, float f, float slope) {
       float d = abs(y - f) / sqrt(1.0 + slope * slope);
-      return smoothstep(0.022, 0.004, d) + 0.32 * exp(-d * 24.0);
+      return smoothstep(0.022, 0.004, d) + 0.32 * exp(-d * 24.0) / (1.0 + 0.12 * slope * slope);
     }
     void main() {
       vec2 p = vUv * vec2(${(SCREEN[0] / SCREEN[1]).toFixed(3)}, 1.0);
       float t = uTime;
       float e = 0.004;
-      float a = 0.66 + 0.19 * wave(p.x, t);
-      float a2 = 0.66 + 0.19 * wave(p.x + e, t);
-      float b = 0.27 + 0.14 * second(p.x, t);
-      float b2 = 0.27 + 0.14 * second(p.x + e, t);
+      vec2 here = texture2D(uTraces, vec2(vUv.x, 0.5)).rg;
+      vec2 next = texture2D(uTraces, vec2(vUv.x + e * ${(SCREEN[1] / SCREEN[0]).toFixed(3)}, 0.5)).rg;
+      float a = 0.66 + mix(0.19 * wave(p.x, t), 0.2 * here.r, uReal);
+      float a2 = 0.66 + mix(0.19 * wave(p.x + e, t), 0.2 * next.r, uReal);
+      float b = 0.27 + mix(0.14 * second(p.x, t), 0.14 * here.g, uReal);
+      float b2 = 0.27 + mix(0.14 * second(p.x + e, t), 0.14 * next.g, uReal);
       float glow = line(p.y, a, (a2 - a) / e) + 0.8 * line(p.y, b, (b2 - b) / e);
       vec2 cell = abs(fract(p * 8.0) - 0.5);
       float grid = smoothstep(0.485, 0.5, max(cell.x, cell.y));
@@ -115,11 +120,12 @@ export default function Scope({ position, turn = 0, playing }: { position: [numb
   }, []);
   useEffect(() => () => [panel, dark, metal, knobs, ...leads].forEach((p) => p.dispose()), [panel, dark, metal, knobs, leads]);
 
-  const uniforms = useMemo(() => ({ uTime: time, uLoud: { value: 0 } }), []);
+  const uniforms = useMemo(() => ({ uTime: time, uLoud: { value: 0 }, uReal: { value: 0 }, uTraces: { value: traces } }), []);
   const screen = useRef<THREE.ShaderMaterial>(null!);
   useFrame(() => {
-    const loud = screen.current.uniforms.uLoud;
-    loud.value += ((playing ? 1 : 0) - loud.value) * 0.12;
+    const { uLoud, uReal } = screen.current.uniforms;
+    uLoud.value += ((playing ? 1 : 0) - uLoud.value) * 0.12;
+    uReal.value += ((playing && readTraces() ? 1 : 0) - uReal.value) * 0.2;
   });
   return (
     <group position={position} rotation-y={turn}>

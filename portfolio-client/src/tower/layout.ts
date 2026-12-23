@@ -136,15 +136,14 @@ export const BOARD = { x: 32, y: 6, w: 8.6, h: 5 };
 export const DESK_X = 46.6;
 /** Half the width of the desk, which ends just before the end wall. */
 export const DESK_HALF = 7.8;
-/** Foot of the chrome desk lamp, and the bulb in its head. */
+/** Foot of the desk lamp, and the bulb in its head. */
 export const DESK_LAMP = new THREE.Vector3(DESK_X - 6.2, 0, -0.7);
 export const DESK_LAMP_BULB = DESK_LAMP.clone().add(new THREE.Vector3(1.35, 3.35, 0.75));
 /** Light strip behind the monitor, and the small light under the wall shelves. */
 export const BACKLIGHT = new THREE.Vector3(DESK_X, 3.3, WALL_Z + 0.85);
 export const SHELF_LIGHT = new THREE.Vector3(DESK_X + 4.4, 7.3, WALL_Z + 1);
-/** Orange wall lamp beside the corkboard, and the leaded glass lamp on the sideboard. */
+/** Orange wall lamp beside the corkboard. */
 export const WALL_LAMP = new THREE.Vector3(BOARD.x + 5.6, 7.3, WALL_Z + 1.1);
-export const TIFFANY = new THREE.Vector3(BOARD.x - 3.3, 0, -0.9);
 /** Rail of spotlights in front of the corkboard. */
 export const TRACK = { y: 11.6, z: 4 };
 
