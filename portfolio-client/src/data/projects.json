@@ -1,7 +1,7 @@
 [
   {
     "id": "1",
-    "title": "Tether POS & CRM",
+    "title": "Atarline",
     "shortDesc": "Multi-tenant SaaS retail CRM and POS platform with hardware integration.",
     "longDesc": "Comprehensive multi-tenant SaaS platform built for independent telecom retailers using Angular, Node.js, and PostgreSQL. Features ACID-compliant financial transactions, JSONB-driven dynamic inventory management, and direct integration with physical hardware peripherals like barcode scanners and receipt printers.",
     "image": "",
@@ -17,16 +17,15 @@
   },
   {
     "id": "2",
-    "title": "Bedrock Control",
+    "title": "LazyBones",
     "shortDesc": "Event-driven AWS infrastructure management system for on-demand cloud hosting.",
-    "longDesc": "Engineered an automated AWS cloud management system utilizing a containerized Discord bot to trigger dynamic EC2 deployments. Implemented serverless AWS Lambda functions to monitor network traffic, automatically back up data to S3, and terminate inactive instances, resulting in an 80% reduction in cloud costs. Provisioned via Terraform with secure IAM Roles Anywhere.",
+    "longDesc": "Engineered an event-driven AWS system in TypeScript and Node.js that uses EC2, Lambda, and EventBridge to automate server operations, with startup times of about 1 minute. Automated idle shutdown and S3 backup/restore cut estimated monthly cloud costs from $150 to $25-$50 while preserving server data between sessions, and Discord alerts report AWS and game-server failures.",
     "image": "",
     "technologies": [
-      "AWS (EC2, Lambda, S3)",
-      "Terraform",
-      "Docker",
-      "Python",
-      "Discord API"
+      "TypeScript",
+      "Node.js",
+      "AWS (EC2, Lambda, S3, EventBridge)",
+      "Docker"
     ],
     "liveUrl": "",
     "githubUrl": "https://github.com/DaveTron4/Bedrock-Control"
