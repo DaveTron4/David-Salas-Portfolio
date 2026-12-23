@@ -15,12 +15,13 @@ import { useMusic, type MusicStatus } from "./useMusic";
 import AboutPanel from "./AboutPanel";
 import ContactPanel from "./ContactPanel";
 import ExperiencePanel from "./ExperiencePanel";
-import Loader from "./Loader";
 import Nav from "./Nav";
 import Pills from "./Pills";
 import { github, linkedin, resume } from "./links";
-import type { Flight, Inset } from "./Rig";
+import { reach } from "./progress";
+import type { Flight } from "./Rig";
 import Scene from "./Scene";
+import { useLayout } from "./view";
 import { SECTIONS, useScroller, type SectionId } from "./useScroller";
 
 const TRAY_MS = 480;
@@ -80,41 +81,6 @@ const neighbor = (from: number | null, step: 1 | -1) => {
 
 const projectUrl = (cd: Cd) => (cd.kind === "project" ? (cd.liveUrl ?? cd.githubUrl) : null);
 
-interface Layout {
-  stacked: boolean;
-  inset: Inset;
-}
-
-/** Must agree with the sizes of the panel and the links in home.css. */
-function measure(): Layout {
-  const { innerWidth: w, innerHeight: h } = window;
-  const narrow = w <= 860;
-  const top = narrow ? 56 : 64;
-  return {
-    stacked: w / h < 1.1,
-    inset: narrow ? { top, right: 0, bottom: Math.round(h * 0.48) } : { top, right: 368, bottom: 0 },
-  };
-}
-
-function useLayout() {
-  const [layout, setLayout] = useState(measure);
-  useEffect(() => {
-    const update = () =>
-      setLayout((old) => {
-        const next = measure();
-        const same =
-          old.stacked === next.stacked &&
-          old.inset.top === next.inset.top &&
-          old.inset.right === next.inset.right &&
-          old.inset.bottom === next.inset.bottom;
-        return same ? old : next;
-      });
-    window.addEventListener("resize", update);
-    return () => window.removeEventListener("resize", update);
-  }, []);
-  return layout;
-}
-
 export default function HomePage() {
   const reducedMotion = useReducedMotion();
   /** "built" has everything loaded but not on screen yet. */
@@ -152,6 +118,11 @@ export default function HomePage() {
       pending.clear();
     };
   }, []);
+
+  // Lights the rest of the sign on the loading screen, which then leaves
+  useEffect(() => {
+    if (status === "ready" || status === "failed") reach(1);
+  }, [status]);
 
   useEffect(() => {
     if (selected !== null) heading.current?.focus({ preventScroll: true });
@@ -351,7 +322,6 @@ export default function HomePage() {
 
   return (
     <main className="home-page" onClick={follow}>
-      <Loader done={status === "ready" || status === "failed"} />
       <Nav section={section} />
       <div className="home-stage">
         {status === "failed" && <SceneFallback />}

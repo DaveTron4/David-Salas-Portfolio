@@ -13,7 +13,7 @@
       "Docker"
     ],
     "liveUrl": "",
-    "githubUrl": "https://github.com/DaveTron4/tether"
+    "githubUrl": "https://github.com/DaveTron4/atarline"
   },
   {
     "id": "2",
@@ -28,13 +28,13 @@
       "Docker"
     ],
     "liveUrl": "",
-    "githubUrl": "https://github.com/DaveTron4/Bedrock-Control"
+    "githubUrl": "https://github.com/DaveTron4/LazyBones"
   },
   {
     "id": "3",
     "title": "CheckInApp",
     "shortDesc": "React Native mobile application for real-time tutoring center management.",
-    "longDesc": "Developed a React Native mobile application for tutoring center check-ins featuring offline-first capabilities and secure dynamic QR code validation. Engineered real-time state synchronization across clients via WebSockets and deployed the scalable containerized backend to AWS EC2.",
+    "longDesc": "React Native app for finding tutoring sessions and checking in, piloted with about 80 students and 10 tutors. It keeps attendance records through lost connections, checks students in with secure dynamic QR codes, and syncs in real time over WebSockets, with a containerized backend on AWS EC2. Built by a team of 4, it won 2nd place among about 50 capstone teams at Demo Day.",
     "image": "",
     "technologies": [
       "React Native",

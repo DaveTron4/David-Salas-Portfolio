@@ -8,24 +8,7 @@ import { NAME_Y, WALL_Z } from "./layout";
 import { flicker, time } from "./life";
 import { mergeRods } from "./merge";
 import Part from "./Part";
-
-type Point = [number, number];
-/** One bent tube, from corner to corner with a rounding radius at each. */
-type Stroke = { at: Point[]; round?: number; closed?: boolean } | { arc: [cx: number, cy: number, rx: number, ry: number, from: number, to: number] } | { curve: Point[] };
-
-/** Letters as single lines, in a box one unit high. */
-const GLYPHS: Record<string, { w: number; strokes: Stroke[] }> = {
-  D: { w: 0.62, strokes: [{ curve: [[0, 0.5], [0, 0.93], [0.05, 1], [0.24, 1], [0.5, 0.88], [0.62, 0.5], [0.5, 0.12], [0.24, 0], [0.05, 0], [0, 0.07], [0, 0.5]] }] },
-  A: { w: 0.66, strokes: [{ at: [[0, 0], [0.33, 1], [0.66, 0]], round: 0.09 }, { at: [[0.14, 0.32], [0.52, 0.32]] }] },
-  V: { w: 0.66, strokes: [{ at: [[0, 1], [0.33, 0], [0.66, 1]], round: 0.09 }] },
-  I: { w: 0, strokes: [{ at: [[0, 0], [0, 1]] }] },
-  S: { w: 0.54, strokes: [{ curve: [[0.53, 0.83], [0.43, 0.96], [0.27, 1], [0.08, 0.93], [0.02, 0.75], [0.1, 0.59], [0.27, 0.51], [0.45, 0.42], [0.53, 0.25], [0.46, 0.07], [0.27, 0], [0.1, 0.04], [0, 0.18]] }] },
-  L: { w: 0.48, strokes: [{ at: [[0, 1], [0, 0], [0.48, 0]], round: 0.1 }] },
-  C: { w: 0.62, strokes: [{ arc: [0.34, 0.5, 0.34, 0.5, 0.95, Math.PI * 2 - 0.95] }] },
-  R: { w: 0.56, strokes: [{ curve: [[0, 0], [0, 0.45], [0, 0.93], [0.05, 1], [0.3, 1], [0.5, 0.92], [0.55, 0.74], [0.48, 0.55], [0.28, 0.47], [0.06, 0.47]] }, { at: [[0.28, 0.46], [0.56, 0]] }] },
-};
-const GAP = 0.27;
-const SPACE = 0.5;
+import { GLYPHS, SIGNS, TUBE, type Point, type Sign, type Stroke } from "./sign";
 
 /** Points along a stroke, close enough together to look smooth. */
 function trace(stroke: Stroke): THREE.Vector2[] {
@@ -49,33 +32,11 @@ function trace(stroke: Stroke): THREE.Vector2[] {
   return path.getSpacedPoints(36);
 }
 
-const LAYOUTS = {
-  wide: { lines: ["DAVID SALAS CARRASCAL"], cap: 0.78, leading: 0 },
-  stacked: { lines: ["DAVID", "SALAS", "CARRASCAL"], cap: 0.57, leading: 1.5 },
-};
-
 /** Traces of the whole sign in scene units, centered on (0, 0). */
-function layOut({ lines, cap, leading }: (typeof LAYOUTS)["wide"]) {
-  const traces: THREE.Vector2[][] = [];
-  let widest = 0;
-  lines.forEach((line, row) => {
-    const width = [...line].reduce((sum, c) => sum + (c === " " ? SPACE : GLYPHS[c].w + GAP), -GAP);
-    widest = Math.max(widest, width * cap);
-    let x = -width / 2;
-    const y = ((lines.length - 1) / 2 - row) * leading - 0.5;
-    for (const c of line) {
-      if (c === " ") {
-        x += SPACE;
-        continue;
-      }
-      for (const stroke of GLYPHS[c].strokes) traces.push(trace(stroke).map((p) => new THREE.Vector2((p.x + x) * cap, (p.y + y) * cap)));
-      x += GLYPHS[c].w + GAP;
-    }
-  });
-  return { traces, width: widest, height: ((lines.length - 1) * leading + 1) * cap };
+function traceSign({ cap, letters, width, height }: Sign) {
+  const traces = letters.flatMap(({ char, x, y }) => GLYPHS[char].strokes.map((stroke) => trace(stroke).map((p) => new THREE.Vector2((p.x + x) * cap, (p.y + y) * cap))));
+  return { traces, width: width * cap, height: height * cap };
 }
-
-const TUBE = 0.052;
 
 /** How a glass tube looks end to end: nearly white in the middle, red at its edges. */
 const tubeShade = () =>
@@ -88,7 +49,7 @@ const tubeShade = () =>
 
 const MARGIN = 2;
 /** Light the tubes throw on the wall. */
-const haloTexture = ({ traces, width, height }: ReturnType<typeof layOut>) => {
+const haloTexture = ({ traces, width, height }: ReturnType<typeof traceSign>) => {
   const scale = 1024 / (width + MARGIN * 2);
   return canvasTexture(1024, Math.round((height + MARGIN * 2) * scale), (g, w, h) => {
     g.fillStyle = "#000";
@@ -112,7 +73,7 @@ const haloTexture = ({ traces, width, height }: ReturnType<typeof layOut>) => {
 /** David's name as a red neon sign on clear acrylic. Its light is in TravelingLights. */
 export default function Neon({ stacked }: { stacked: boolean }) {
   const parts = useMemo(() => {
-    const sign = layOut(LAYOUTS[stacked ? "stacked" : "wide"]);
+    const sign = traceSign(SIGNS[stacked ? "stacked" : "wide"]);
     const tubes = mergeGeometries(
       sign.traces.flatMap((points) => {
         const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(p.x, p.y, 0)));

@@ -11,11 +11,12 @@ import CdItem from "./CdItem";
 import Neon from "./Neon";
 import Player, { type PlayerControls } from "./Player";
 import Lockers from "./Lockers";
-import Rig, { FOV, type Flight, type Inset } from "./Rig";
+import Rig, { type Flight } from "./Rig";
 import Room from "./Room";
 import Board from "./Board";
 import Desk from "./Desk";
 import Station from "./Station";
+import { FOV, type Inset } from "./view";
 import Tower from "./Tower";
 
 export interface SceneProps {

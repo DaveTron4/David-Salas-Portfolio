@@ -1,5 +1,11 @@
 @import "tailwindcss";
 
+html {
+  background: #17110d;
+  /* Keeps the page from shifting sideways when the scrollbar comes and goes */
+  scrollbar-gutter: stable;
+  scrollbar-color: #6b5843 #17110d;
+}
 /* Behind the page while it loads. The rest of the look is in tower/home.css. */
 body {
   background: #150e09;

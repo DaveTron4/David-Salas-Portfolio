@@ -16,24 +16,13 @@ import {
   smooth,
   WALL_Z,
 } from "./layout";
-
-/** Parts of the canvas the page covers, in pixels. */
-export interface Inset {
-  right: number;
-  bottom: number;
-  /** Height of the bar of links. */
-  top: number;
-}
+import { HALF, INTRO_DROP, introShot, type Inset } from "./view";
 
 /** Sections a jump runs between. */
 export interface Flight {
   from: number;
   to: number;
 }
-
-const HALF_FOV = 12;
-const HALF = Math.tan(THREE.MathUtils.degToRad(HALF_FOV));
-export const FOV = HALF_FOV * 2;
 
 interface Shot {
   position: THREE.Vector3;
@@ -70,11 +59,9 @@ export default function Rig({
     });
     const phone = inset.bottom > 0;
 
-    // The name and its lamps fill the top; below them the wall stays free for the text.
-    const introAspect = width / (height - inset.top);
-    const introHeight = stacked ? Math.max(4.9 / introAspect, 9.4) : Math.max(14.8 / introAspect, 9.8);
-    const introTarget = new THREE.Vector3(0, NAME_Y + 3.3 - introHeight / 2, WALL_Z);
-    const intro = { target: introTarget, position: introTarget.clone().add(new THREE.Vector3(0, -0.5, introHeight / (2 * HALF))) };
+    const { below, back } = introShot(width, height - inset.top, stacked);
+    const introTarget = new THREE.Vector3(0, NAME_Y - below, WALL_Z);
+    const intro = { target: introTarget, position: introTarget.clone().add(new THREE.Vector3(0, -INTRO_DROP, back)) };
 
     // On phones only the tower and player fit; the rest of the station passes by on the way.
     const station = phone ? facing(new THREE.Vector3(0, 1.3, 0), 5.9, 5.4, [0, 2]) : facing(new THREE.Vector3(-0.5, 1.1, 0), 10.6, 8.4, [0, 2.4]);
