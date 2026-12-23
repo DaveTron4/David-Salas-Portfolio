@@ -418,9 +418,10 @@ html.is-locked {
   display: grid;
   gap: 0.9rem;
 }
-.skill-rows h4 {
-  margin-bottom: 0.25rem;
+.skill-rows :is(h3, h4) {
+  margin: 0 0 0.25rem;
   color: var(--muted-ink);
+  font: inherit;
   font-weight: 600;
 }
 .job-points {
@@ -432,14 +433,6 @@ html.is-locked {
 }
 .job-points ::marker {
   color: var(--signal);
-}
-.skill-list {
-  display: grid;
-  gap: 0.75rem;
-  line-height: 1.5;
-}
-.skill-list dt {
-  font-weight: 600;
 }
 @media (max-width: 860px) {
   .home-page {
