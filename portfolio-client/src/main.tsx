@@ -2,6 +2,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import "./index.css";
+import Loader from "./tower/Loader";
 
 const HomePage = React.lazy(() => import("./tower/HomePage"));
 
@@ -12,9 +13,12 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
         <Route
           path="/"
           element={
-            <React.Suspense fallback={null}>
-              <HomePage />
-            </React.Suspense>
+            <>
+              <Loader />
+              <React.Suspense fallback={null}>
+                <HomePage />
+              </React.Suspense>
+            </>
           }
         />
         {/* Addresses the previous site had */}

@@ -1,71 +1,73 @@
-# 🌐 Personal Portfolio Website
+# David Salas Carrascal's portfolio
 
-This is my **personal portfolio website**, built to showcase my projects, skills, and professional experience as a **Full Stack Developer**.
+My portfolio is a 3D room you can look around in. My projects are CDs, my jobs are lockers, and the rest is a corkboard and a desk.
 
-It is fully deployed on an **AWS EC2 instance**, containerized with **Docker**, and uses **Nginx** as a reverse proxy for secure and efficient routing.
+**Visit it at [davidsalascarrascal.dev](https://davidsalascarrascal.dev/)**
 
-Check out the website here: [My Portfolio](https://davidsalascarrascal.dev/)
+![My name in red neon on a concrete wall, above framed posters](portfolio-client/public/link-preview.jpg)
 
----
+## What's in the room
 
-## 🚀 Features
+- **Work:** a CD tower with my projects on top and music below. Press a button to push a CD out, open its case, and put it in the player. Project CDs open the live site or the code. Music CDs play a 30-second preview, and the oscilloscope draws the sound.
+- **Experience:** a locker for each job, with a timeline and my skills beside it.
+- **About:** a corkboard with photos and facts about me.
+- **Contact:** my desk, with links to my email, LinkedIn, GitHub and resume.
 
-- Responsive and modern portfolio UI built with **React + Tailwind CSS**  
-- Smooth animations powered by **Framer Motion**  
-- Fully containerized using **Docker**  
-- Secure deployment with **HTTPS** enabled via **port 443**  
-- Custom domain managed via **AWS Route 53**  
-- Hosted on **AWS EC2 instance** with automatic startup via `docker-compose`
+Everything also works from the panel beside the scene, by keyboard and with a screen reader. The room fits phones, respects the reduced motion setting, and has a button to turn off sound effects. If a browser can't show 3D, the page still works without the room.
 
----
+## Built with
 
-## 🧱 Tech Stack
+- **React 19** and **TypeScript**, bundled by **Vite**
+- **Three.js** with **React Three Fiber**. Most objects are modeled in code.
+- **Tailwind CSS** for its base styles, with plain CSS on top
+- **Web Audio** for the sound effects
+- **Apple's iTunes Search API** for the music previews, through a small serverless function
+- **Vercel** for hosting
 
-**Frontend:**
-- React  
-- TypeScript  
-- Tailwind CSS  
-- Framer Motion  
+## Run it locally
 
-**Backend / Deployment:**
-- AWS EC2  
-- AWS Route 53 (Domain management)  
-- Docker & Docker Compose  
-- Nginx (Reverse Proxy)  
+You need Node.js 20.19 or newer.
 
----
+```bash
+cd portfolio-client
+npm install
+npm run dev
+```
 
-## ⚙️ AWS Setup
+Then open http://localhost:5173.
 
-### 1. **Hosting on EC2**
-- Created an **Ubuntu EC2 instance** on AWS.  
-- Installed **Docker**, **Docker Compose**, and **Nginx**.  
-- Configured security groups to allow traffic on **ports 80, 443, and 2173**.
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Starts the site and reloads it as you edit |
+| `npm run build` | Checks the types and builds the site into `dist` |
+| `npm run preview` | Serves the built site |
+| `npm run lint` | Checks the code style |
 
-### 2. **Domain Management (Route 53)**
-- Purchased/connected a domain via **AWS Route 53**.  
-- Created an **A record** pointing to the EC2 instance’s public IP address.  
+## Where things are
 
-### 3. **SSL Certificate**
-- Used **Certbot** to generate and renew SSL certificates automatically for HTTPS support.  
+| Path in `portfolio-client` | What's there |
+| --- | --- |
+| `src/data` | Projects, jobs and skills. Edit these to change the text. |
+| `src/tower/cds.ts` | The CDs, in order, with their songs |
+| `src/tower/HomePage.tsx` | The page and everything you can do on it |
+| `src/tower/Scene.tsx` | The 3D room |
+| `src/tower` | One file per object, panel or helper |
+| `public/tower` | Textures, models, photos and sounds |
+| `api/preview.js` | Looks up songs for the music player |
 
----
+## Publishing
 
-## 🧠 Notes
+Vercel publishes `main` to the live site, and gives every other branch its own preview link.
 
-- The React app runs on port 2173 inside the container.
-- Nginx routes incoming requests from port 80 (HTTP) and port 443 (HTTPS) to port 2173.
-- Docker ensures isolation, easy updates, and portability for the app.
-- Route 53 handles domain resolution for seamless access.
+The previous version of this site is in the [`classic`](https://github.com/DaveTron4/David-Salas-Portfolio/tree/classic) branch.
 
----
+## Credits
 
-## 🧑‍💻 Author
+Pictures, models and sounds by other people are listed in [CREDITS.md](portfolio-client/public/tower/CREDITS.md). Album covers, book covers, logos and characters belong to their owners.
 
-David Salas C.
+## Contact
 
-Full Stack Developer | Cybersecurity Enthusiast | Web Designer
+David Salas Carrascal, software engineer in Atlanta
 
-📧 davidtnt970@gmail.com
-
-🌐 https://davidsalascarrascal.dev
+- Email: davidtnt970@gmail.com
+- LinkedIn: [david-salas-carrascal](https://www.linkedin.com/in/david-salas-carrascal/)

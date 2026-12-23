@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { EXRLoader } from "three/examples/jsm/loaders/EXRLoader.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { CODE_SHARE, FILES_SHARE, reach } from "./progress";
 import { toCreasedNormals } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { brushedTexture, loadAlbums, loadFonts, marbleTexture, potTexture, ribTexture, sheenTexture, wornPaintTexture } from "./art";
 import { loadBooks } from "./library";
@@ -90,6 +91,8 @@ function warm({ image: { data } }: THREE.DataTexture) {
 }
 
 async function build() {
+  const files = THREE.DefaultLoadingManager;
+  files.onProgress = (_, done, all) => reach(CODE_SHARE + (FILES_SHARE * done) / all);
   const textures = new THREE.TextureLoader();
   const load = (name: string) => textures.loadAsync(`/tower/${name}.webp`);
   const fonts = loadFonts();
@@ -111,6 +114,7 @@ async function build() {
       loadBooks(fonts),
       loadAlbums(cds),
     ]);
+  files.onProgress = undefined!;
   for (const photo of [wall, walnut, parquet, rosewood, portrait, leaf, wallpaper]) photo.colorSpace = THREE.SRGBColorSpace;
   environment.mapping = THREE.EquirectangularReflectionMapping;
   warm(environment);
