@@ -172,7 +172,7 @@ export default function Scene({
         gl.debug.checkShaderErrors = import.meta.env.DEV;
       }}
       role="img"
-      aria-label="A warm room with a concrete wall. David Salas Carrascal is written in red neon under caged lamps. Below it, a CD tower, a CD player and an oscilloscope stand on a wire rack with a walnut top, among books, plants and posters. To the right, a green shelf holds manga and a Totoro lamp, next to red and blue lockers covered in stickers with a Rei plush on top, then a corkboard about David with photos, a calendar and keychains, and a walnut desk with a monitor, a retro keyboard, two pool ball pen holders and a glass-sided PC lit purple, under shelves of plants, books and a small creature in a jar. Use the lists beside the scene to operate it by keyboard."
+      aria-label="A warm room with a concrete wall. David Salas Carrascal is written in red neon under caged lamps. Below it, a CD tower, a CD player and an oscilloscope stand on a wire rack with a walnut top, among books, plants and posters. To the right, a green shelf holds manga and a Totoro lamp, next to red and blue lockers covered in stickers with a Rei plush on top, then a corkboard about David with photos, a calendar and keychains under a Venezuelan flag, and a walnut desk with a monitor, a retro keyboard, two pool ball pen holders and a glass-sided PC lit purple, under shelves of plants, books and a small creature in a jar. Use the lists beside the scene to operate it by keyboard."
     >
       <color attach="background" args={["#150e09"]} />
       <Rig progress={progress} flight={flight} inset={inset} stacked={stacked} openJob={openJob} reducedMotion={reducedMotion} />

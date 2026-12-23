@@ -27,6 +27,8 @@ export interface MusicCd extends CdBase {
   track: string;
   /** The number after "?i=" in the song's Apple Music link. */
   appleId: number;
+  /** Cover on Apple's server, for songs without one in public/tower/covers. */
+  artwork?: string;
 }
 
 export type Cd = ProjectCd | MusicCd;
@@ -61,6 +63,7 @@ const music = (
   pattern: Pattern,
   track: string,
   appleId: number,
+  artwork?: string,
 ): MusicCd => ({
   kind: "music",
   id: `music-${artist}`,
@@ -70,6 +73,7 @@ const music = (
   pattern,
   track,
   appleId,
+  artwork,
 });
 
 /** Top to bottom in the tower, and in the lists beside it: projects, which carry the color, then music. */
@@ -93,8 +97,9 @@ export const cds: Cd[] = [
   project("3", "CHECKINAPP", ["#f1efea", "#17171a", "#d9481c"], "grid"),
   project("5", "AR STROKE REHAB", ["#b3122a", "#fff3f1", "#3d0710"], "halftone"),
   music("Korn", ["#17171a", "#e9e7e2", "#8a8a8c"], "scan", "Twisted Transistor", 1594715385),
-  music("Deftones", ["#d8d5ce", "#1b1b1d", "#8f8b84"], "rings", "Be Quiet and Drive (Far Away)", 1099843334),
-  music("Loathe", ["#3a3e43", "#e4e6e8", "#7d848b"], "halftone", "Two-Way Mirror", 1487438771),
+  music("Deftones", ["#d8d5ce", "#1b1b1d", "#8f8b84"], "rings", "Entombed", 567302382,
+    "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/0f/b0/5a/0fb05adc-3847-4e07-3fe7-3cf9eb898e4d/093624946793.jpg/600x600bb.jpg"),
+  music("Loathe", ["#3a3e43", "#e4e6e8", "#7d848b"], "halftone", "Is It Really You?", 1487438791),
   music("Tame Impala", ["#ebe9e4", "#1b1b1d", "#a9a59d"], "rings", "The Less I Know the Better", 1440838488),
   music("Sleep Token", ["#0f0f11", "#d6d2c8", "#55524b"], "letter", "The Summoning", 1669568232),
   music("The Smiths", ["#8a918d", "#121414", "#3f4542"], "halftone", "There Is a Light That Never Goes Out", 800157892),

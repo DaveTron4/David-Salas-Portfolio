@@ -14,7 +14,7 @@ export default function AboutPanel() {
   return (
     <aside className="tower-panel about-panel">
       <h2>About me</h2>
-      <p>I'm a software engineer in Atlanta. I like building the whole thing, from the database to the buttons.</p>
+      <p>I'm a software engineer from Venezuela, living in Atlanta. I like building the whole thing, from the database to the buttons.</p>
       <p>
         I work as an Application Developer at Cummins, where I build Power Apps used across 45 jobsites and automate
         onboarding.

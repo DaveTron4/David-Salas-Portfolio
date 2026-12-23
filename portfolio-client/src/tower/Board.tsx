@@ -4,6 +4,7 @@ import Row, { Library } from "./Books";
 import { corkTexture, pinned, pinnedTexture, type Pinned } from "./boardArt";
 import { kit } from "./kit";
 import { Cord, Outlet } from "./Cords";
+import Flag from "./Flag";
 import Framed from "./Framed";
 import { WallLamp } from "./Lamps";
 import { BOARD, FLOOR_Y, plugAt, WALL_LAMP, WALL_Z } from "./layout";
@@ -163,6 +164,7 @@ function Board() {
   return (
     <>
     <Sideboard />
+    <Flag position={[BOARD.x + 0.1, BOARD.y + BOARD.h / 2 + 1.12, WALL_Z]} />
     {/* Orange lamp over a print, between the board and the desk */}
     <WallLamp position={WALL_LAMP.toArray()} reach={WALL_LAMP.z - WALL_Z} />
     <Cord points={[[WALL_LAMP.x, WALL_LAMP.y + 0.42, WALL_Z + 0.08], [WALL_LAMP.x - 0.5, WALL_LAMP.y - 0.5, WALL_Z + 0.06], [WALL_LAMP.x - 1.35, WALL_LAMP.y - 1.9, WALL_Z + 0.05], [WALL_LAMP.x - 1.45, 1, WALL_Z + 0.05], [WALL_LAMP.x - 1.4, -3.6, WALL_Z + 0.08], plugAt(WALL_LAMP.x - 1.35, -4.6)]} color="#e0491c" />

@@ -109,7 +109,7 @@ async function build() {
       loadIcons(),
       loadPictures(),
       loadBooks(fonts),
-      loadAlbums(cds.flatMap((cd) => (cd.kind === "music" ? [cd.appleId] : []))),
+      loadAlbums(cds),
     ]);
   for (const photo of [wall, walnut, parquet, rosewood, portrait, leaf, wallpaper]) photo.colorSpace = THREE.SRGBColorSpace;
   environment.mapping = THREE.EquirectangularReflectionMapping;

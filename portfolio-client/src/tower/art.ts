@@ -122,13 +122,16 @@ const patterns: Record<Pattern, (g: Ctx, s: number, fg: string, accent: string, 
 
 /** Album covers by Apple Music id, for the music CDs. Drawn covers stand in for any that are missing. */
 const albums = new Map<number, HTMLImageElement>();
-export const loadAlbums = (ids: number[]) =>
+export const loadAlbums = (cds: Cd[]) =>
   Promise.allSettled(
-    ids.map(async (id) => {
+    cds.map(async (cd) => {
+      if (cd.kind !== "music") return;
       const image = new Image();
-      image.src = `/tower/covers/${id}.webp`;
+      // Needed to draw a picture from another site on a canvas
+      image.crossOrigin = "anonymous";
+      image.src = cd.artwork ?? `/tower/covers/${cd.appleId}.webp`;
       await image.decode();
-      albums.set(id, image);
+      albums.set(cd.appleId, image);
     }),
   );
 const albumOf = (cd: Cd) => (cd.kind === "music" ? albums.get(cd.appleId) : undefined);
