@@ -1,4 +1,4 @@
-/* Sound effects, made on the spot from noise and tones instead of being downloaded. */
+/* Sound effects. Things that knock together are recordings; the rest is made on the spot from noise and tones. */
 
 const LOUDNESS = 1;
 const MUTED_KEY = "sound-off";
@@ -89,11 +89,6 @@ function tone(out: Out, at: number, { level, length, attack = 0.002, from, to = 
   source.stop(at + attack + length + 0.02);
 }
 
-/** Struck sheet metal: many tones that don't fit together, the high ones dying first. */
-function clang(out: Out, at: number, level: number, length: number, pitch = 1) {
-  [173, 291, 437, 612, 905, 1328, 1911, 2740].forEach((hz, i) => tone(out, at, { from: hz * pitch * (0.985 + Math.random() * 0.03), level: (level * 0.32) / (1 + i * 0.35), length: length / (1 + i * 0.45) }));
-}
-
 const click = (out: Out, at: number, level = 1) => {
   hiss(out, at, { from: 3400, q: 1.6, level: 0.5 * level, length: 0.018 });
   tone(out, at, { from: 210, to: 120, level: 0.35 * level, length: 0.04 });
@@ -105,32 +100,12 @@ const snap = (out: Out, at: number, level = 1) => {
   tone(out, at, { from: 330, to: 170, level: 0.35 * level, length: 0.055, type: "triangle" });
 };
 
-/** Every effect, played at `at` on the context's clock. */
+/** The effects made on the spot, played at `at` on the context's clock. */
 export const EFFECTS = {
   /** A small button on the player. */
   button: (o: Out, at: number) => {
     click(o, at, 0.8);
     click(o, at + 0.075, 0.35);
-  },
-  /** The spring pushes a tray out. */
-  trayOut: (o: Out, at: number) => {
-    click(o, at);
-    hiss(o, at + 0.03, { from: 900, to: 2100, q: 0.9, level: 0.3, attack: 0.12, length: 0.3 });
-    snap(o, at + 0.41, 0.45);
-  },
-  trayIn: (o: Out, at: number) => {
-    hiss(o, at, { from: 1900, to: 800, q: 0.9, level: 0.26, attack: 0.1, length: 0.3 });
-    snap(o, at + 0.4, 0.9);
-    tone(o, at + 0.4, { from: 130, to: 80, level: 0.4, length: 0.08 });
-  },
-  /** A jewel case comes loose and swings open. */
-  caseOpen: (o: Out, at: number) => {
-    snap(o, at, 0.8);
-    for (let i = 0; i < 5; i++) hiss(o, at + 0.1 + i * 0.06 + Math.random() * 0.02, { from: 1500 + i * 180, q: 6, level: 0.16, length: 0.025 });
-  },
-  caseClose: (o: Out, at: number) => {
-    snap(o, at, 0.9);
-    snap(o, at + 0.035, 0.6);
   },
   /** The disc drops in, the motor winds up and the laser looks for the start. */
   discIn: (o: Out, at: number) => {
@@ -146,22 +121,6 @@ export const EFFECTS = {
     hiss(o, at, { from: 2200, to: 350, q: 1.4, level: 0.17, attack: 0.02, length: 0.5 });
     snap(o, at + 0.34, 0.7);
   },
-  /** Latch, then a dry hinge. */
-  lockerOpen: (o: Out, at: number) => {
-    snap(o, at, 0.7);
-    clang(o, at + 0.01, 0.28, 0.35, 1.25);
-    clang(o, at + 0.11, 0.42, 0.6);
-    // The hinge sticks and slips, faster as the door gets going
-    for (let i = 0, t = 0.24; i < 17; i++, t += 0.036 - i * 0.0008) hiss(o, at + t, { from: 760 + i * 22, q: 14, level: 0.34 * Math.sin(((i + 1) / 18) * Math.PI), length: 0.03 });
-  },
-  lockerClose: (o: Out, at: number) => {
-    tone(o, at, { from: 105, to: 52, level: 0.5, length: 0.2 });
-    hiss(o, at, { from: 900, to: 350, q: 0.7, level: 0.4, length: 0.09 });
-    clang(o, at, 0.6, 0.9);
-    // Rattles against its frame
-    clang(o, at + 0.07, 0.3, 0.3, 1.1);
-    clang(o, at + 0.125, 0.16, 0.25, 1.15);
-  },
   /** A tap on the glass and two startled squeaks. */
   critter: (o: Out, at: number) => {
     tone(o, at, { from: 1850, level: 0.16, length: 0.16 });
@@ -174,7 +133,48 @@ export const EFFECTS = {
     }
   },
 };
-export type Effect = keyof typeof EFFECTS;
+/** Recordings, mixed so that each knock falls on its moment in the animation. */
+const RECORDINGS = {
+  trayOut: "tray-out",
+  trayIn: "tray-in",
+  caseOpen: "case-open",
+  caseClose: "case-close",
+  lockerOpen: "locker-open",
+  lockerClose: "locker-close",
+};
+type Recording = keyof typeof RECORDINGS;
+type Effect = keyof typeof EFFECTS | Recording;
+
+const isRecording = (name: Effect): name is Recording => name in RECORDINGS;
+
+/** Longest wait for a recording that is still loading; later than this it would no longer match the picture. */
+const PATIENCE = 0.4;
+const recordings = new Map<Recording, Promise<AudioBuffer | undefined>>();
+
+/** Loads and decodes the recordings, once. One that fails stays silent. */
+function load(ctx: AudioContext) {
+  for (const [name, file] of Object.entries(RECORDINGS) as [Recording, string][]) {
+    if (recordings.has(name)) continue;
+    recordings.set(
+      name,
+      fetch(`/tower/sounds/${file}.mp3`)
+        .then((response) => (response.ok ? response.arrayBuffer() : Promise.reject(new Error(response.statusText))))
+        .then((data) => ctx.decodeAudioData(data))
+        .catch(() => undefined),
+    );
+  }
+}
+
+async function playRecording(name: Recording, { ctx, to }: Out, at: number) {
+  const buffer = await recordings.get(name);
+  if (!buffer || muted || ctx.currentTime > at + PATIENCE) return;
+  const source = ctx.createBufferSource();
+  source.buffer = buffer;
+  // No two knocks are quite the same
+  source.playbackRate.value = 0.96 + Math.random() * 0.08;
+  source.connect(to);
+  source.start(Math.max(at, ctx.currentTime));
+}
 
 let live: { ctx: AudioContext; out: Out } | undefined;
 let muted = false;
@@ -190,6 +190,7 @@ export const wake = () => {
   if (!live) {
     const ctx = new AudioContext({ latencyHint: "interactive" });
     live = { ctx, out: connect(ctx) };
+    load(ctx);
   }
   if (live.ctx.state !== "running") live.ctx.resume().catch(() => {});
 };
@@ -210,7 +211,9 @@ export function setMuted(next: boolean) {
 export const play = (name: Effect, delay = 0) => {
   // Before the first click there is nothing to play on
   if (muted || !live) return;
-  EFFECTS[name](live.out, live.ctx.currentTime + 0.005 + delay);
+  const at = live.ctx.currentTime + 0.005 + delay;
+  if (isRecording(name)) void playRecording(name, live.out, at);
+  else EFFECTS[name](live.out, at);
 };
 
-export const sfx = Object.fromEntries(Object.keys(EFFECTS).map((name) => [name, (delay = 0) => play(name as Effect, delay)])) as Record<Effect, (delay?: number) => void>;
+export const sfx = Object.fromEntries([...Object.keys(EFFECTS), ...Object.keys(RECORDINGS)].map((name) => [name, (delay = 0) => play(name as Effect, delay)])) as Record<Effect, (delay?: number) => void>;

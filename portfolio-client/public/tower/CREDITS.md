@@ -36,3 +36,8 @@ From [@pmndrs/assets](https://github.com/pmndrs/assets) 1.7.0, CC0:
 
 - `warehouse.exr`: lighting environment, originally from [Poly Haven](https://polyhaven.com/hdris)
 - `grain-normal.webp`, `wood-normal.webp`, `leather-normal.webp`, `clay-normal.webp`: surface detail
+
+From [Freesound](https://freesound.org), CC0, by way of the npm package `com.mavrodiev.asset-library` 1.4.0, cut, pitched and layered into `sounds/*.mp3`:
+
+- [48980](https://freesound.org/s/48980/) by Lunardrive (metal door), [406562](https://freesound.org/s/406562/) by Anthousai (metal hit) and [219499](https://freesound.org/s/219499/) by JarredGibb (creak)
+- [130153](https://freesound.org/s/130153/) by sribubba and [451933](https://freesound.org/s/451933/) by kyles (switches)
