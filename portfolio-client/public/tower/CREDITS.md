@@ -4,7 +4,7 @@ Most files here are free to use without credit. The exceptions come first.
 
 ## Owned by others
 
-- `portrait.webp`: photo of David Salas, who owns it.
+- `portrait.webp` and `photos/`: David Salas's own photos.
 - `covers/`: album covers, from Apple Music. Each belongs to its artist and label. The file names are Apple Music song ids.
 - `books/covers.webp`: book and manga covers, from Apple Books. Each belongs to its publisher.
 - `icons.json`: logos belong to their companies. The drawings are from [Iconify](https://iconify.design) sets under CC0.
@@ -15,13 +15,8 @@ Most files here are free to use without credit. The exceptions come first.
 
 - `skating.webp`: Jules Chéret, *Palais de Glace*, 1891
 - `kandinsky.webp`: Vasily Kandinsky, *Improvisation No. 30 (Cannons)*, 1913
-- `flowers.webp`: Odilon Redon, *Still Life with Flowers*, 1905
-- `clouds.webp`: Odilon Redon, *Flower Clouds*, about 1903
 - `wave.webp`: Katsushika Hokusai, *Under the Wave off Kanagawa*, 1830/33
-- `shower.webp`: Katsushika Hokusai, *Shower Below the Summit*, about 1830/33
-- `lilies.webp`: Claude Monet, *Water Lily Pond*, 1900
 - `zodiac.webp`: Alphonse Mucha, *Zodiaque ("La Plume")*, 1896–97
-- `bedroom.webp`: Vincent van Gogh, *The Bedroom*, 1889
 
 From [Poly Haven](https://polyhaven.com), CC0, resized:
 

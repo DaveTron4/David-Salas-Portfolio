@@ -412,7 +412,7 @@ function Desk() {
 
       <Chair x={-1.3} z={5.6} turn={0.2} />
     </group>
-    <Framed art="desk2" position={[ROOM_RIGHT - 0.07, 5.8, 2.6]} height={4} turn={-Math.PI / 2} frame="wood" />
+    <Framed art="desk2" position={[ROOM_RIGHT - 0.07, 5.8, 2.6]} height={3.3} turn={-Math.PI / 2} frame="wood" />
     </>
   );
 }

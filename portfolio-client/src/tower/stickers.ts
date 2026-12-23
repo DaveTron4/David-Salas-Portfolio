@@ -38,13 +38,13 @@ const SKIES = [
 ];
 /** Instant photo from a trip, or a landscape until there is one. Each number is a different picture. */
 const photo = (n: number): Item => ({
-  w: 1.15,
-  h: 1.36,
+  w: 1.28,
+  h: 1.5,
   paper: true,
   draw: (g, w, h) => {
     g.fillStyle = "#f4f1e8";
     g.fillRect(0, 0, w, h);
-    const [x, y, pw, ph] = [w * 0.07, h * 0.06, w * 0.86, h * 0.73];
+    const [x, y, pw, ph] = [w * 0.07, h * 0.06, w * 0.86, h * 0.75];
     const image = photoImage(TRIP_PHOTOS[n]);
     if (image) {
       drawCover(g, image, x, y, pw, ph);
@@ -166,22 +166,33 @@ export interface Stickers {
 export function stickerSheet({ w, h, stickers, avoid = [], seed, scale }: { w: number; h: number; stickers: Stickers; avoid?: Rect[]; seed: number; /** Pixels per unit. */ scale: number }) {
   const random = seeded(seed);
   const items = [...(stickers.photos ?? []).map(photo), ...(stickers.likes ?? []).map((i) => LIKES[i]), ...stickers.logos.map(logoSticker).filter((item) => item !== null)];
-  const taken: Rect[] = [...avoid];
-  const placed: { item: Item; x: number; y: number; tilt: number }[] = [];
   /** Clear distance between two boxes. */
   const gap = (a: Rect, b: Rect) => Math.hypot(Math.max(0, b.x - a.x - a.w, a.x - b.x - b.w), Math.max(0, b.y - a.y - a.h, a.y - b.y - b.h));
-  for (const item of items) {
-    let best: { rect: Rect; room: number } | null = null;
-    for (let attempt = 0; attempt < 500; attempt++) {
-      const rect = { x: random(0.14, Math.max(0.14, w - item.w - 0.14)), y: random(0.14, h - item.h - 0.14), w: item.w, h: item.h };
-      if (taken.some((other) => overlaps(rect, other))) continue;
-      const room = Math.min(...placed.map((_, i) => gap(rect, taken[avoid.length + i])), 9) + random(0, 0.15);
-      if (!best || room > best.room) best = { rect, room };
+  /** One way to arrange them, with the stickers at `size`. Leaves out what doesn't fit. */
+  const arrange = (size: number) => {
+    const taken: Rect[] = [...avoid];
+    const placed: { item: Item; x: number; y: number; tilt: number }[] = [];
+    for (const full of items) {
+      const item = full.paper ? full : { ...full, w: full.w * size, h: full.h * size };
+      let best: { rect: Rect; room: number } | null = null;
+      for (let attempt = 0; attempt < 500; attempt++) {
+        const rect = { x: random(0.14, Math.max(0.14, w - item.w - 0.14)), y: random(0.14, h - item.h - 0.14), w: item.w, h: item.h };
+        if (taken.some((other) => overlaps(rect, other))) continue;
+        const room = Math.min(...placed.map((_, i) => gap(rect, taken[avoid.length + i])), 9) + random(0, 0.15);
+        if (!best || room > best.room) best = { rect, room };
+      }
+      if (!best) continue;
+      const { rect } = best;
+      taken.push(rect);
+      placed.push({ item, x: rect.x + item.w / 2, y: rect.y + item.h / 2, tilt: random(-0.13, 0.13) });
     }
-    if (!best) continue;
-    const { rect } = best;
-    taken.push(rect);
-    placed.push({ item, x: rect.x + item.w / 2, y: rect.y + item.h / 2, tilt: random(-0.13, 0.13) });
+    return placed;
+  };
+  // Crowded doors take a few tries, with slightly smaller stickers each time
+  let placed = arrange(1);
+  for (let size = 0.99; placed.length < items.length && size > 0.72; size -= 0.015) {
+    const next = arrange(size);
+    if (next.length > placed.length) placed = next;
   }
   const texture = canvasTexture(Math.round(w * scale), Math.round(h * scale), (g) => {
     wear(g, w, h, scale, random);

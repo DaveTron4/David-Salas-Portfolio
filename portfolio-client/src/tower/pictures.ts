@@ -7,26 +7,29 @@ import { canvasTexture } from "./art";
 export const ART = {
   station1: "/tower/art/skating.webp",
   station2: "/tower/art/kandinsky.webp",
-  station3: "/tower/art/flowers.webp",
+  station3: "/tower/photos/osaka-rain.webp",
   lockers: "/tower/art/wave.webp",
-  board1: "/tower/art/lilies.webp",
+  board1: "/tower/photos/tokyo.webp",
   desk1: "/tower/art/zodiac.webp",
-  desk2: "/tower/art/bedroom.webp",
+  desk2: "/tower/photos/koi.webp",
 } satisfies Record<string, string>;
 export type Art = keyof typeof ART;
 
-/** Small prints pinned to the corkboard. */
-export const POSTCARDS = ["/tower/art/shower.webp", "/tower/art/clouds.webp"];
+/** Loose prints pinned to the corkboard. */
+export const POSTCARDS = ["/tower/photos/sunset.webp", "/tower/photos/tranquilidad.webp"];
 
-/** Photos from David's trips, such as "/tower/photos/lisbon.webp". Up to eight show, one on each locker. */
-export const TRIP_PHOTOS: string[] = [];
+/** Photos from David's trips. Up to eight show, one on each locker. */
+export const TRIP_PHOTOS: string[] = ["deer", "straw-hat", "torii", "crab", "train", "overlook", "jojo", "pine"].map((name) => `/tower/photos/${name}.webp`);
 /** Photos for the corkboard. The first is Atlanta. */
-export const BOARD_PHOTOS: string[] = [];
+export const BOARD_PHOTOS: string[] = ["/tower/photos/atlanta.webp", "/tower/photos/cafe.webp", "/tower/photos/beach.webp"];
+
+/** Texture of the plush keychain. */
+export const CHARM = "/tower/photos/charm.webp";
 
 const images = new Map<string, HTMLImageElement>();
 export async function loadPictures() {
   await Promise.allSettled(
-    [...Object.values(ART), ...POSTCARDS, ...TRIP_PHOTOS, ...BOARD_PHOTOS].map(async (file) => {
+    [...Object.values(ART), ...POSTCARDS, ...TRIP_PHOTOS, ...BOARD_PHOTOS, CHARM].map(async (file) => {
       const image = new Image();
       image.src = file;
       await image.decode();

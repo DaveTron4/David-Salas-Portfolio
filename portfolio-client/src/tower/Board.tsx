@@ -10,6 +10,7 @@ import { BOARD, FLOOR_Y, plugAt, TIFFANY, WALL_LAMP, WALL_Z } from "./layout";
 import { mergeBoxes, mergeRods } from "./merge";
 import { Thing } from "./Objects";
 import Part from "./Part";
+import Plush from "./Plush";
 import Potted from "./Plants";
 
 const RAIL = 0.17;
@@ -57,15 +58,15 @@ function Sheet({ item, layer }: { item: Pinned; layer: number }) {
 
 const STRAND = ["#d9502f", "#f1ead9", "#2a7f86", "#e8b21e", "#f1ead9", "#7a3b8f", "#d9502f", "#e8b21e", "#2a7f86", "#f1ead9", "#d9502f"];
 /** Pins with keychains and charms on them, and two free ones for more. */
-const HOOKS: { x: number; y: number; color: string; charm?: "beads" | "disc" | "key" }[] = [
+const HOOKS: { x: number; y: number; color: string; charm?: "beads" | "plush" | "key" }[] = [
   { x: 1.95, y: -0.98, color: "#1f8a70", charm: "beads" },
-  { x: 2.5, y: -1.12, color: "#e8b21e", charm: "disc" },
+  { x: 2.5, y: -0.96, color: "#e8b21e", charm: "plush" },
   { x: 3.05, y: -0.98, color: "#c4261d" },
   { x: 3.55, y: -0.86, color: "#d8d5cc", charm: "key" },
   { x: 4.02, y: -1.05, color: "#ee7b30" },
 ];
 
-function Charm({ kind }: { kind: "beads" | "disc" | "key" }) {
+function Charm({ kind }: { kind: "beads" | "key" }) {
   const metal = useMemo(
     () => mergeRods(kind === "beads" ? [{ from: [0, 0, 0], to: [0, -1.28, 0], r: 0.008 }] : [{ from: [0, -0.12, 0], to: [0, -0.32, 0], r: 0.012 }, ...(kind === "key" ? [{ from: [0, -0.55, 0] as [number, number, number], to: [0, -0.95, 0] as [number, number, number], r: 0.028 }, { from: [0, -0.9, 0] as [number, number, number], to: [0.1, -0.9, 0] as [number, number, number], r: 0.025 }, { from: [0, -0.8, 0] as [number, number, number], to: [0.08, -0.8, 0] as [number, number, number], r: 0.025 }] : [])]),
     [kind],
@@ -90,12 +91,6 @@ function Charm({ kind }: { kind: "beads" | "disc" | "key" }) {
       ) : (
         <mesh position-y={-0.08} material={kit.nickel} castShadow>
           <torusGeometry args={[0.09, 0.014, 10, 32]} />
-        </mesh>
-      )}
-      {kind === "disc" && (
-        <mesh position-y={-0.6} castShadow>
-          <ringGeometry args={[0.06, 0.29, 48]} />
-          <meshPhysicalMaterial color="#1f9a93" roughness={0.2} clearcoat={0.8} />
         </mesh>
       )}
       {kind === "key" && (
@@ -187,7 +182,7 @@ function Board() {
       {HOOKS.map(({ x, y, color, charm }) => (
         <group key={x} position={[x, y, 0.02]}>
           <Pin color={color} position={[0, 0, 0]} />
-          {charm && <Charm kind={charm} />}
+          {charm === "plush" ? <Plush position={[0, 0, 0.16]} /> : charm && <Charm kind={charm} />}
         </group>
       ))}
     </group>
