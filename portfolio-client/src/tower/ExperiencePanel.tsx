@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
-import { jobs, skills } from "./jobs";
+import { jobs, pointsOf, skills } from "./jobs";
+import Pills from "./Pills";
 
 export default function ExperiencePanel({
   openJob,
@@ -13,14 +14,13 @@ export default function ExperiencePanel({
   const heading = useRef<HTMLHeadingElement>(null);
   const panel = useRef<HTMLElement>(null);
   useEffect(() => {
-    if (openJob === null) return;
     panel.current?.scrollTo({ top: 0 });
-    heading.current?.focus({ preventScroll: true });
+    if (openJob !== null) heading.current?.focus({ preventScroll: true });
   }, [openJob]);
 
   const job = openJob === null ? null : jobs[openJob];
   return (
-    <aside className="tower-panel experience-panel" ref={panel}>
+    <aside className={job ? "tower-panel experience-panel is-open" : "tower-panel experience-panel"} ref={panel}>
       {job ? (
         <>
           <h2 ref={heading} tabIndex={-1}>
@@ -31,10 +31,10 @@ export default function ExperiencePanel({
             <br />
             {job.date}
           </p>
-          <p>{job.description}</p>
-          <ul className="tower-tech">
-            {job.technologies.map((tech) => (
-              <li key={tech}>{tech}</li>
+          <Pills key={job.plate} items={job.technologies} label="Skills used here" />
+          <ul className="job-points">
+            {pointsOf(job).map((point) => (
+              <li key={point}>{point}</li>
             ))}
           </ul>
           <div className="tower-actions">
@@ -48,28 +48,28 @@ export default function ExperiencePanel({
         </>
       ) : (
         <>
-          <h2>Open a locker</h2>
-          <p>Each one holds a job. The stickers on the door show what I worked with there, plus some things I like.</p>
-          <ol className="job-list">
+          <h2>Experience</h2>
+          <p>Open a locker, or pick a job here, to read what I did there.</p>
+          <ol className="timeline">
             {jobs.map(({ plate, company, position, date }, i) => (
               <li key={plate}>
                 <button type="button" onClick={() => onOpen(i)}>
+                  <time>{date}</time>
                   <strong>{position}</strong>
                   <span>{company}</span>
-                  <span>{date}</span>
                 </button>
               </li>
             ))}
           </ol>
           <h3>Skills</h3>
-          <dl className="skill-list">
-            {skills.map(({ group, items }) => (
+          <div className="skill-rows">
+            {skills.map(({ group, items }, i) => (
               <div key={group}>
-                <dt>{group}</dt>
-                <dd>{items.join(", ")}</dd>
+                <h4>{group}</h4>
+                <Pills items={items} label={group} reverse={i % 2 === 1} />
               </div>
             ))}
-          </dl>
+          </div>
         </>
       )}
     </aside>

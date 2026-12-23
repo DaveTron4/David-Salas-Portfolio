@@ -1,4 +1,4 @@
-import { memo, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { memo, Suspense, useEffect, useMemo, useRef, useState, type Ref } from "react";
 import { useFrame, useLoader } from "@react-three/fiber";
 import * as THREE from "three";
 import type { Cd } from "./cds";
@@ -14,6 +14,7 @@ import {
   DISC_LOADED,
   EJECT,
   frameStep,
+  heldDistance,
   FRONT,
   HOME_Q,
   PLAYER_Q,
@@ -22,7 +23,9 @@ import {
   TOWER_POS,
   TOWER_Q,
   moved,
+  setCursor,
 } from "./layout";
+import { mergeBoxes, type Box } from "./merge";
 import Part, { Pressable } from "./Part";
 
 const BOOKLET_W = 1.24;
@@ -31,6 +34,20 @@ const BOOKLET_H = 1.2;
 const BOOKLET_X = 0.055;
 const DISC_X = 0.055;
 
+/** Molded rim of one half of a jewel case, w x h around the origin. */
+const RIM = mergeBoxes(
+  [-1, 1].flatMap((side): Box[] => [
+    { size: [CASE_W, 0.016, 0.047], at: [0, side * (CASE_H / 2 - 0.007), 0], bevel: 0.004 },
+    { size: [0.016, CASE_H, 0.047], at: [side * (CASE_W / 2 - 0.007), 0, 0], bevel: 0.004 },
+  ]),
+);
+/** What only shows on the lid: tabs that hold the booklet and the line of the hinge. */
+const LID_DETAILS = mergeBoxes([
+  ...[-1, 1].flatMap((side): Box[] => [-0.32, 0.38].map((x): Box => ({ size: [0.12, 0.02, 0.008], at: [x, side * (CASE_H / 2 - 0.02), -0.012], bevel: 0.003 }))),
+  { size: [0.006, CASE_H - 0.03, 0.048], at: [-CASE_W / 2 + 0.115, 0, 0], bevel: 0.002 },
+  ...[-1, 1].map((side): Box => ({ size: [0.075, 0.03, 0.05], at: [-CASE_W / 2 + 0.045, side * (CASE_H / 2 - 0.01), 0], bevel: 0.01 })),
+]);
+
 const SPINE_Q = new THREE.Quaternion().setFromRotationMatrix(
   new THREE.Matrix4().makeBasis(
     new THREE.Vector3(0, -1, 0),
@@ -38,6 +55,8 @@ const SPINE_Q = new THREE.Quaternion().setFromRotationMatrix(
     new THREE.Vector3(-1, 0, 0),
   ),
 );
+/** Light added to the art of a held case, as if the room's lamps were turned to it. */
+const HELD_LIGHT = 0.42;
 const HELD_TILT = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.12, 0.12, 0));
 
 function InsideImage({ url }: { url: string }) {
@@ -54,17 +73,17 @@ function InsideImage({ url }: { url: string }) {
   return (
     <mesh position-z={0.002}>
       <planeGeometry args={[w, (w * height) / width]} />
-      <meshStandardMaterial map={texture} roughness={0.6} />
+      <meshStandardMaterial map={texture} emissive="#ffffff" emissiveMap={texture} emissiveIntensity={HELD_LIGHT} roughness={0.6} />
     </mesh>
   );
 }
 
-function Disc({ label, shadow }: { label: THREE.Texture; shadow: boolean }) {
+function Disc({ label, shadow, glow }: { label: THREE.Texture; shadow: boolean; glow: Ref<THREE.MeshPhysicalMaterial> }) {
   return (
     <>
       <mesh castShadow={shadow}>
         <ringGeometry args={[0.2, 0.588, 96]} />
-        <meshPhysicalMaterial map={label} roughness={0.38} clearcoat={0.5} clearcoatRoughness={0.12} side={THREE.DoubleSide} />
+        <meshPhysicalMaterial ref={glow} map={label} emissive="#ffffff" emissiveMap={label} emissiveIntensity={0} roughness={0.38} clearcoat={0.5} clearcoatRoughness={0.12} side={THREE.DoubleSide} />
       </mesh>
       <mesh material={kit.mirror}>
         <ringGeometry args={[0.115, 0.2, 72]} />
@@ -113,6 +132,9 @@ function CdItem({
 
   const caseRef = useRef<THREE.Group>(null!);
   const lidRef = useRef<THREE.Group>(null!);
+  /** Printed parts, which are lit a little while the case is held up. */
+  const prints = useRef<(THREE.MeshStandardMaterial | null)[]>([]);
+  const sheenRef = useRef<THREE.Group>(null!);
   const discRef = useRef<THREE.Group>(null!);
   const spinRef = useRef<THREE.Group>(null!);
   const t = useRef({ out: 0, pick: 0, lid: 0, disc: 0, placed: false });
@@ -159,13 +181,10 @@ function CdItem({
     const lid = smooth(s.lid);
     const pick = smooth(s.pick);
     const cam = camera as THREE.PerspectiveCamera;
-    const halfV = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
-    const halfH = halfV * cam.aspect;
-    const distance = Math.max((CASE_W * 2) / 0.8 / (2 * halfH), CASE_H / 0.6 / (2 * halfV));
     tmp.right.set(1, 0, 0).applyQuaternion(camera.quaternion);
     camera
       .getWorldDirection(tmp.held)
-      .multiplyScalar(distance)
+      .multiplyScalar(heldDistance(cam))
       .add(camera.position)
       .addScaledVector(tmp.right, (CASE_W / 2) * lid);
     tmp.heldQ.copy(camera.quaternion).multiply(HELD_TILT);
@@ -174,6 +193,8 @@ function CdItem({
     box.position.lerpVectors(tmp.home, tmp.held, pick);
     box.quaternion.slerpQuaternions(HOME_Q, tmp.heldQ, pick);
     lidRef.current.rotation.y = -lid * (pick > 0.5 ? Math.PI - 0.16 : 1.3);
+    sheenRef.current.visible = pick > 0;
+    for (const material of prints.current) if (material) material.emissiveIntensity = pick * HELD_LIGHT;
     box.updateMatrixWorld();
 
     // Fly to just above the player, then drop into the slot.
@@ -197,6 +218,7 @@ function CdItem({
     <>
       <Pressable
         ref={caseRef}
+        cursor={active ? "default" : "pointer"}
         onPress={() => {
           if (active) return;
           if (out) open(index);
@@ -205,6 +227,7 @@ function CdItem({
       >
         {/* Clear shell, printed back card, black tray */}
         <Part size={[CASE_W, CASE_H, 0.05]} bevel={0.006} position={[0, 0, -0.026]} material={kit.caseGlass} castShadow={false} renderOrder={1} />
+        <mesh geometry={RIM} material={kit.caseEdge} position-z={-0.026} renderOrder={2} />
         <mesh position={[0, 0, -0.043]} castShadow receiveShadow={receiveShadow}>
           <boxGeometry args={[CASE_W - 0.016, CASE_H - 0.03, 0.006]} />
           <meshStandardMaterial color={cd.colors[0]} roughness={0.6} />
@@ -230,6 +253,16 @@ function CdItem({
         <group ref={lidRef} position={[-CASE_W / 2, 0, 0.006]}>
           <group position={[CASE_W / 2, 0, 0.022]}>
             <Part size={[CASE_W, CASE_H, 0.044]} bevel={0.006} material={kit.caseGlass} castShadow={false} renderOrder={1} />
+            <mesh geometry={RIM} material={kit.caseEdge} renderOrder={2} />
+            <mesh geometry={LID_DETAILS} material={kit.caseEdge} renderOrder={2} />
+            {/* Reflections only show on a case held up to the viewer */}
+            <group ref={sheenRef} visible={false}>
+              {[0, Math.PI].map((turn) => (
+                <mesh key={turn} rotation-y={turn} position-z={turn ? -0.0235 : 0.0235} material={kit.sheen} renderOrder={3}>
+                  <planeGeometry args={[CASE_W, CASE_H]} />
+                </mesh>
+              ))}
+            </group>
             <group position={[BOOKLET_X, 0, 0]}>
               <mesh castShadow>
                 <boxGeometry args={[BOOKLET_W, BOOKLET_H, 0.012]} />
@@ -237,7 +270,7 @@ function CdItem({
               </mesh>
               <mesh position-z={0.007} receiveShadow={receiveShadow}>
                 <planeGeometry args={[BOOKLET_W, BOOKLET_H]} />
-                <meshStandardMaterial map={art.cover} roughness={0.55} />
+                <meshStandardMaterial ref={(material) => void (prints.current[1] = material)} map={art.cover} emissive="#ffffff" emissiveMap={art.cover} emissiveIntensity={0} roughness={0.55} />
               </mesh>
               {/* Inside of the booklet */}
               <group position-z={-0.007} rotation-y={Math.PI}>
@@ -246,7 +279,7 @@ function CdItem({
                   {cd.kind === "project" && cd.image ? (
                     <meshStandardMaterial color="#efede8" roughness={0.8} />
                   ) : (
-                    <meshStandardMaterial map={art.cover} roughness={0.7} />
+                    <meshStandardMaterial ref={(material) => void (prints.current[2] = material)} map={art.cover} emissive="#ffffff" emissiveMap={art.cover} emissiveIntensity={0} roughness={0.7} />
                   )}
                 </mesh>
                 {cd.kind === "project" && cd.image && showImage && (
@@ -262,15 +295,22 @@ function CdItem({
 
       <group
         ref={discRef}
+        onPointerOver={(e) => {
+          if (!active || loaded) return;
+          e.stopPropagation();
+          setCursor("pointer");
+        }}
+        onPointerOut={() => setCursor("")}
         onClick={(e) => {
           // While the disc is in a closed case, let the case take the click.
           if (!active || loaded) return;
           e.stopPropagation();
+          setCursor("");
           load(index);
         }}
       >
         <group ref={spinRef}>
-          <Disc label={art.disc} shadow={loaded} />
+          <Disc label={art.disc} shadow={loaded} glow={(material) => void (prints.current[0] = material)} />
         </group>
       </group>
     </>

@@ -1,61 +1,36 @@
-import { memo, useEffect, useMemo, type RefObject } from "react";
+import { memo, useMemo, type RefObject } from "react";
 import * as THREE from "three";
 import { kit } from "./kit";
-import { BOARD, CEILING_LAMPS, FLOOR_D, FLOOR_Y, LOCKERS_X, ROOM_W, ROOM_X, TRACK, WALL_H, WALL_Z } from "./layout";
-import { mergeRods } from "./merge";
-import Row from "./Books";
-import { Candle, Vase, WallShelf } from "./Decor";
-import { ArcLamp, Pendant, TiffanyLamp, TrackLight } from "./Lamps";
+import { BOARD, CEILING_LAMPS, FLOOR_D, FLOOR_Y, LOCKER_BASE, LOCKER_COLUMNS, LOCKER_H, LOCKER_W, LOCKERS_X, plugAt, ROOM_RIGHT, ROOM_W, ROOM_X, TRACK, WALL_H, WALL_Z } from "./layout";
+import { Library } from "./Books";
+import { Cord, Outlet } from "./Cords";
+import Framed from "./Framed";
+import { ArcLamp, MushroomLamp, Pendant, TrackLight } from "./Lamps";
+import { lineUp } from "./library";
+import { Clock, Thing } from "./Objects";
 import Part from "./Part";
-import Plant from "./Plants";
-import { posterTexture, type Print } from "./posters";
+import Potted from "./Plants";
+import { TubeShelf } from "./Shelves";
 import TravelingLights from "./TravelingLights";
 
-function Poster({ print, position: [x, y], height, frame = "black" }: { print: Print; position: [number, number]; height: number; frame?: "black" | "wood" }) {
-  const texture = useMemo(() => posterTexture(print), [print]);
-  useEffect(() => () => texture.dispose(), [texture]);
-  const width = height * 0.75;
-  return (
-    <group position={[x, y, WALL_Z + 0.05]}>
-      <Part size={[width + 0.16, height + 0.16, 0.1]} bevel={0.012} material={frame === "wood" ? kit.playerWood : kit.blackPlastic} />
-      <mesh position-z={0.052} receiveShadow>
-        <planeGeometry args={[width, height]} />
-        <meshPhysicalMaterial map={texture} roughness={0.8} clearcoat={0.35} clearcoatRoughness={0.15} />
-      </mesh>
-    </group>
-  );
-}
-
-/** Pot in a rope hanger, tied to the pipe. */
-function Hanging({ x, y, seed }: { x: number; y: number; seed: number }) {
-  const ropes = useMemo(() => {
-    const top = PIPE_Y - y;
-    return mergeRods(
-      [0, 1, 2].map((i) => {
-        const a = (i * Math.PI * 2) / 3 + 0.5;
-        return { from: [Math.sin(a) * 0.5, 0.6, Math.cos(a) * 0.5], to: [0, top, 0], r: 0.014 };
-      }),
-    );
-  }, [y]);
-  useEffect(() => () => ropes.dispose(), [ropes]);
-  return (
-    <Plant kind="pothos" seed={seed} size={1.35} count={15} drop={2} pot={[0.5, 0.65, "#c98d5e"]} position={[x, y, WALL_Z + 0.75]}>
-      <mesh geometry={ropes} castShadow>
-        <meshStandardMaterial color="#cdb48c" roughness={1} />
-      </mesh>
-    </Plant>
-  );
-}
-
-const OVER_LOCKERS = [2.9, 7.5].map((x) => new THREE.Vector3(LOCKERS_X + x, 8.55, 2.4));
-const TRACK_HEADS = [-2.2, 0, 2.2].map((x): { x: number; aim: [number, number, number] } => ({ x: BOARD.x + x, aim: [BOARD.x + x * 0.8, 3.5, -1.5] }));
-const PIPE_Y = 5.75;
-const PIPE_Z = WALL_Z + 0.75;
+const HANG = WALL_Z + 0.07;
+/** Right end and top of the lockers. */
+const LOCKERS_END = LOCKERS_X + LOCKER_COLUMNS * LOCKER_W;
+const LOCKERS_TOP = FLOOR_Y + LOCKER_BASE + LOCKER_H * 2;
+const OVER_LOCKERS = [3, 8.4].map((x) => new THREE.Vector3(LOCKERS_X + x, LOCKERS_TOP + 3.6, 2.4));
+const TRACK_HEADS = [-2.6, 0, 2.6].map((x): { x: number; aim: [number, number, number] } => ({ x: BOARD.x + x, aim: [BOARD.x + x * 0.9, 4, -1.5] }));
+const MANGA = lineUp(["onepiece-1", "onepiece-5", "onepiece-21", "onepiece-37", "onepiece-59", "onepiece-77", "gto-1", "gto-2", "gto-3", "gto-4", "gto-5", "gto-6", "gto-7", "gto-8"], -1.85, 0.62, 0);
 
 function Room({ stacked, progress }: { stacked: boolean; progress: RefObject<number> }) {
   // Phones get lighter shadows
   const detail = stacked ? 1024 : 2048;
-  const brackets = [-10.4, -5.6, -0.8, 4];
+  const endWall = useMemo(() => {
+    // The concrete is scaled for the long wall; cut the picture down to keep its grain
+    const geometry = new THREE.PlaneGeometry(FLOOR_D, WALL_H);
+    const uv = geometry.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * (FLOOR_D / ROOM_W));
+    return geometry;
+  }, []);
   return (
     <>
       {/* Just enough to keep the corners from going black. The lamps do the rest. */}
@@ -69,6 +44,12 @@ function Room({ stacked, progress }: { stacked: boolean; progress: RefObject<num
       </mesh>
       <Part size={[ROOM_W, 0.55, 0.12]} bevel={0.02} position={[ROOM_X, FLOOR_Y + 0.27, WALL_Z + 0.06]} material={kit.blackSteel} />
 
+      {/* The room ends here, just past the desk */}
+      <group position-x={ROOM_RIGHT} rotation-y={-Math.PI / 2}>
+        <mesh position={[WALL_Z + FLOOR_D / 2, FLOOR_Y + WALL_H / 2, 0]} geometry={endWall} material={kit.concrete} receiveShadow />
+        <Part size={[FLOOR_D, 0.55, 0.12]} bevel={0.02} position={[WALL_Z + FLOOR_D / 2, FLOOR_Y + 0.27, 0.06]} material={kit.blackSteel} />
+      </group>
+
       {CEILING_LAMPS[stacked ? "stacked" : "wide"].map((position) => (
         // Their light is in TravelingLights
         <Pendant key={position.x} position={position} />
@@ -77,42 +58,43 @@ function Room({ stacked, progress }: { stacked: boolean; progress: RefObject<num
         <Pendant key={position.x} position={position} />
       ))}
 
-      {/* Pipe under the name; plants hang from it */}
-      <mesh position={[-4, PIPE_Y, PIPE_Z]} rotation-z={Math.PI / 2} material={kit.blackSteel} castShadow>
-        <cylinderGeometry args={[0.055, 0.055, 18, 24]} />
-      </mesh>
-      {brackets.map((x) => (
-        <mesh key={x} position={[x, PIPE_Y, (WALL_Z + PIPE_Z) / 2]} rotation-x={Math.PI / 2} material={kit.blackSteel} castShadow>
-          <cylinderGeometry args={[0.045, 0.045, 0.75, 16]} />
-        </mesh>
-      ))}
-      <Hanging x={-4.55} y={3.7} seed={21} />
+      {/* Prints over the music station. On phones the introduction needs that wall. */}
+      {!stacked && (
+        <>
+      <Framed art="station1" position={[-0.55, 7.55, HANG]} height={3.3} />
+      <Framed art="station2" position={[2.35, 8.1, HANG]} height={2.1} frame="#d9a21d" />
+        </>
+      )}
+      <Framed art="station3" position={[6.15, 7.9, HANG]} height={2.7} frame="wood" />
 
-      <Poster print="poppy" position={[-2.45, 3.7]} height={2.5} />
-      <Poster print="arches" position={[-0.1, 4.3]} height={1.7} frame="wood" />
-      <Poster print="hills" position={[-7.6, 3.4]} height={3} frame="wood" />
-      <Poster print="night" position={[7.1, 6.75]} height={2.5} />
-      <Poster print="leaves" position={[LOCKERS_X + 12.9, 6]} height={2.8} frame="wood" />
+      {/* Between the station and the lockers: manga, a tape recorder and a reading lamp over a big leafy plant */}
+      <TubeShelf position={[7.65, -0.75]} width={4.1} height={6.3} levels={[0.62, 3.05, 5.15]}>
+        <Library books={[...MANGA, { id: "onepiece-1", at: [-1.15, 3.05, -0.28], pose: "front", back: 0.12 }]} />
+        <Thing model="taperecorder" position={[0.55, 4.15, 0.1]} rotation-y={-0.2} />
+        <Potted pot={{ kind: "painted", color: "#efe3c8", second: "#c8391f", pattern: "suns" }} r={0.36} grow={{ model: "haworthia", size: 0.75 }} position={[1.45, 3.05, 0.1]} />
+        <MushroomLamp position={[1.15, 5.15, 0]} scale={0.86} />
+        <Potted pot={{ kind: "round", color: "#b9721b" }} r={0.5} grow={{ vine: 2.3, seed: 33, count: 13 }} position={[-1.2, 5.15, 0]} />
+      </TubeShelf>
+      <Cord points={[[8.9, 4.45, WALL_Z + 0.4], [9.4, 4.35, WALL_Z + 0.12], [9.85, 3.6, WALL_Z + 0.06], [9.85, -2, WALL_Z + 0.06], [9.7, -4.4, WALL_Z + 0.3], plugAt(9.5, -4.6)]} color="#e9ac12" />
+      <Outlet x={9.5} y={-4.6} plugs={["#e9ac12", null]} />
+      <Potted pot={{ kind: "stand", color: "#e9e4d8" }} r={1.02} grow={{ model: "birdleaf", size: 0.92, turn: 0.3 }} position={[7.5, FLOOR_Y, -0.35]} />
 
-      {/* Shelves between the station and the lockers */}
-      <WallShelf x={7.1} y={3.35} width={3.3}>
-        <Plant kind="pothos" seed={33} size={1.25} count={13} drop={1.7} pot={[0.42, 0.6, "#e3ddcf"]} position={[-1.05, 0, 0.05]} />
-        <Row from={-0.45} to={0.5} y={0} z={-0.05} height={1.05} depth={0.8} thickness={0.16} seed={64} />
-        <Vase position={[1.1, 0, 0]} color="#3f7f86" />
-      </WallShelf>
-      <WallShelf x={7.1} y={0.35} width={3.3}>
-        <TiffanyLamp position={[0.45, 0, 0]} />
-        <Candle position={[-0.85, 0, 0.25]} />
-        <Plant kind="snake" seed={15} size={1} count={10} pot={[0.26, 0.38, "#b5583a"]} position={[-1.3, 0, -0.1]} />
-      </WallShelf>
+      <Potted pot={{ kind: "ribbed", color: "#7a1f2b", second: "#7a1f2b" }} r={1.2} grow={{ model: "moneytree", size: 0.5, turn: 0.8 }} position={[-7.9, FLOOR_Y, 0.1]} />
 
-      <Plant kind="palm" seed={5} size={5.3} count={13} pot={[0.9, 1.5, "#8d8a83"]} position={[6.8, FLOOR_Y, 0.1]} />
-      <Plant kind="snake" seed={6} size={3.4} count={16} pot={[0.75, 1.3, "#b5583a"]} position={[-6.4, FLOOR_Y, -0.3]} />
-      <Plant kind="monstera" seed={11} size={3.3} count={15} pot={[0.9, 1.5, "#d9d2c3"]} position={[LOCKERS_X + 13.1, FLOOR_Y, -0.2]} />
-      <ArcLamp position={[LOCKERS_X + 14.7, FLOOR_Y, -1.1]} />
+      {/* On and over the lockers */}
+      <Thing model="boombox" position={[LOCKERS_X + 3.4, LOCKERS_TOP, -0.9]} rotation-y={0.12} scale={0.8} />
+      <Clock position={[LOCKERS_X + 7.7, LOCKERS_TOP + 1.95, HANG]} />
+      <Potted pot={{ kind: "rings", color: "#e2571f" }} r={0.72} grow={{ vine: 2.6, seed: 14, count: 15, leaf: 0.5 }} position={[LOCKERS_END - 1.1, LOCKERS_TOP, -0.5]} />
+
+      {/* A tree under the big arc lamp */}
+      <Framed art="lockers" position={[LOCKERS_END + 2.15, 4.7, HANG]} height={2.35} />
+      <Potted pot={{ kind: "round", color: "#c07a18" }} r={1.12} grow={{ model: "moneysmall", size: 0.56, turn: 2.2 }} position={[LOCKERS_END + 2.1, FLOOR_Y, 0.2]} />
+      <ArcLamp position={[LOCKERS_END + 4.7, FLOOR_Y, -1.1]} />
+      <Cord points={[[LOCKERS_END + 4.7, FLOOR_Y + 0.05, -1.95], [LOCKERS_END + 4.3, FLOOR_Y + 0.04, -2.1], [LOCKERS_END + 3.9, -5.6, WALL_Z + 0.2], plugAt(LOCKERS_END + 3.8, -4.6)]} />
+      <Outlet x={LOCKERS_END + 3.8} y={-4.6} plugs={["#15130f", null]} />
 
       {/* In front of the corkboard */}
-      <TrackLight from={[BOARD.x - 3.4, TRACK.y, TRACK.z]} to={[BOARD.x + 3.4, TRACK.y, TRACK.z]} heads={TRACK_HEADS} />
+      <TrackLight from={[BOARD.x - 3.6, TRACK.y, TRACK.z]} to={[BOARD.x + 3.6, TRACK.y, TRACK.z]} heads={TRACK_HEADS} />
     </>
   );
 }

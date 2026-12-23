@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { SPINES, spineAtlas } from "./art";
 import { kit } from "./kit";
+import { bookGeometry, bookMaterial, type Placed } from "./library";
 import { seeded } from "./random";
 
 const materials: Partial<Record<"books" | "records", THREE.Material>> = {};
@@ -73,4 +74,12 @@ export default function Row({
   }, [kind, from, to, y, z, height, depth, thickness, seed]);
   useEffect(() => () => geometry.dispose(), [geometry]);
   return <mesh geometry={geometry} material={getMaterial(kind)} castShadow receiveShadow />;
+}
+
+/** Real books from library.ts, as one mesh. */
+export function Library({ books }: { books: Placed[] }) {
+  const key = JSON.stringify(books);
+  const geometry = useMemo(() => bookGeometry(JSON.parse(key) as Placed[]), [key]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  return <mesh geometry={geometry} material={bookMaterial} castShadow receiveShadow />;
 }

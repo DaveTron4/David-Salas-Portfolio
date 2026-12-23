@@ -16,11 +16,12 @@ export const loadFonts = () =>
 type Ctx = CanvasRenderingContext2D;
 type Draw = (g: Ctx, w: number, h: number) => void;
 
-export function canvasTexture(w: number, h: number, draw: Draw, color = true) {
+/** `reads` is for drawings that look at their own pixels. */
+export function canvasTexture(w: number, h: number, draw: Draw, color = true, reads = false) {
   const canvas = document.createElement("canvas");
   canvas.width = w;
   canvas.height = h;
-  draw(canvas.getContext("2d")!, w, h);
+  draw(canvas.getContext("2d", { willReadFrequently: reads })!, w, h);
   const texture = new THREE.CanvasTexture(canvas);
   if (color) texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 16;
@@ -119,8 +120,23 @@ const patterns: Record<Pattern, (g: Ctx, s: number, fg: string, accent: string, 
   },
 };
 
+/** Album covers by Apple Music id, for the music CDs. Drawn covers stand in for any that are missing. */
+const albums = new Map<number, HTMLImageElement>();
+export const loadAlbums = (ids: number[]) =>
+  Promise.allSettled(
+    ids.map(async (id) => {
+      const image = new Image();
+      image.src = `/tower/covers/${id}.webp`;
+      await image.decode();
+      albums.set(id, image);
+    }),
+  );
+const albumOf = (cd: Cd) => (cd.kind === "music" ? albums.get(cd.appleId) : undefined);
+
 export const coverTexture = (cd: Cd) =>
   canvasTexture(768, 768, (g, s) => {
+    const album = albumOf(cd);
+    if (album) return g.drawImage(album, 0, 0, s, s);
     const [bg, fg, accent] = cd.colors;
     g.fillStyle = bg;
     g.fillRect(0, 0, s, s);
@@ -149,6 +165,9 @@ export const spineTexture = (cd: Cd) =>
 
 export const discTexture = (cd: Cd) =>
   canvasTexture(1024, 1024, (g, w, h) => {
+    const album = albumOf(cd);
+    // Discs of real albums are printed with their art
+    if (album) return g.drawImage(album, 0, 0, w, h);
     const [bg, fg] = cd.colors;
     g.fillStyle = bg;
     g.fillRect(0, 0, w, h);
@@ -163,6 +182,16 @@ export const discTexture = (cd: Cd) =>
     g.fillText(cd.kind === "project" ? "PROJECT DISC" : "COMPACT DISC", w / 2, 760);
     g.font = `600 26px "${FONT}"`;
     g.fillText("DAVID SALAS", w / 2, 800);
+  });
+
+/** Light sliding across the lid of a jewel case. */
+export const sheenTexture = () =>
+  canvasTexture(256, 256, (g, s) => {
+    const streaks = g.createLinearGradient(0, s, s, 0);
+    for (const [at, light] of [[0, 14], [0.3, 6], [0.44, 10], [0.45, 74], [0.57, 58], [0.58, 12], [0.63, 12], [0.635, 46], [0.67, 42], [0.675, 8], [1, 22]])
+      streaks.addColorStop(at, `rgb(${light},${light},${light})`);
+    g.fillStyle = streaks;
+    g.fillRect(0, 0, s, s);
   });
 
 /** Ribbed strip beside the booklet of a jewel case. */

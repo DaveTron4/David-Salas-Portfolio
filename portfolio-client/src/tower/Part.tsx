@@ -2,7 +2,7 @@ import { useEffect, useMemo, type ComponentProps } from "react";
 import type { ThreeEvent } from "@react-three/fiber";
 import type { Material } from "three";
 import { boxGeometry } from "./kit";
-import { setCursor } from "./layout";
+import { BACK_CURSOR, setCursor } from "./layout";
 
 /** A box with a fine machined edge. */
 export default function Part({
@@ -20,8 +20,9 @@ export default function Part({
 export function Pressable({
   onPress,
   onHover,
+  cursor = "pointer",
   ...props
-}: { onPress: () => void; onHover?: (hover: boolean) => void } & ComponentProps<"group">) {
+}: { onPress: () => void; cursor?: string; onHover?: (hover: boolean) => void } & ComponentProps<"group">) {
   return (
     <group
       onClick={(e: ThreeEvent<MouseEvent>) => {
@@ -30,7 +31,7 @@ export function Pressable({
       }}
       onPointerOver={(e: ThreeEvent<PointerEvent>) => {
         e.stopPropagation();
-        setCursor("pointer");
+        setCursor(cursor);
         onHover?.(true);
       }}
       onPointerOut={() => {
@@ -39,5 +40,27 @@ export function Pressable({
       }}
       {...props}
     />
+  );
+}
+
+/** Invisible surface around a close-up: the pointer becomes an arrow over it, and a click steps back. */
+export function BackTo({ onBack, children, ...props }: { onBack: () => void } & ComponentProps<"mesh">) {
+  // It disappears under the pointer, so nothing would reset the cursor
+  useEffect(() => () => setCursor(""), []);
+  return (
+    <mesh
+      onClick={(e) => {
+        e.stopPropagation();
+        onBack();
+      }}
+      onPointerOver={(e) => {
+        e.stopPropagation();
+        setCursor(BACK_CURSOR);
+      }}
+      onPointerOut={() => setCursor("")}
+      {...props}
+    >
+      {children ?? <meshBasicMaterial visible={false} />}
+    </mesh>
   );
 }

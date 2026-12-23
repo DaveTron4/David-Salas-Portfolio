@@ -1,38 +1,7 @@
-import { useEffect, useMemo, type ReactNode } from "react";
+import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { canvasTexture } from "./art";
 import { kit } from "./kit";
-import { WALL_Z } from "./layout";
-import { mergeBoxes, type Box } from "./merge";
-import Part from "./Part";
-
-const DEPTH = 1.25;
-
-/** Walnut board on black steel brackets. Children stand on it: y = 0 is the top, z = 0 its middle. */
-export function WallShelf({ x, y, width, children }: { x: number; y: number; width: number; children: ReactNode }) {
-  const brackets = useMemo(
-    () =>
-      mergeBoxes(
-        [-1, 1].flatMap((side): Box[] => {
-          const at = side * (width / 2 - 0.4);
-          return [
-            { size: [0.09, 0.95, 0.03], at: [at, -0.6, -DEPTH / 2 + 0.015] },
-            { size: [0.09, 0.03, DEPTH - 0.1], at: [at, -0.15, -0.04] },
-            { size: [0.06, 0.03, 1.12], at: [at, -0.52, -0.2], turn: [-0.72, 0, 0] },
-          ];
-        }),
-      ),
-    [width],
-  );
-  useEffect(() => () => brackets.dispose(), [brackets]);
-  return (
-    <group position={[x, y, WALL_Z + DEPTH / 2]}>
-      <Part size={[width, 0.13, DEPTH]} bevel={0.02} position={[0, -0.065, 0]} material={kit.shelfWood} />
-      <mesh geometry={brackets} material={kit.blackSteel} castShadow receiveShadow />
-      {children}
-    </group>
-  );
-}
 
 const orbTexture = () =>
   canvasTexture(1024, 512, (g, w, h) => {
@@ -105,36 +74,5 @@ export function StrawHat({ position, turn = 0 }: { position: [number, number, nu
         <meshStandardMaterial color="#b5211a" roughness={0.75} normalMap={kit.leatherNormal} />
       </mesh>
     </group>
-  );
-}
-
-/** Half-burned candle in a dish. */
-export function Candle({ position }: { position: [number, number, number] }) {
-  return (
-    <group position={position}>
-      <mesh position-y={0.04} material={kit.brass} castShadow receiveShadow>
-        <cylinderGeometry args={[0.3, 0.2, 0.07, 40]} />
-      </mesh>
-      <mesh position-y={0.36} castShadow>
-        <cylinderGeometry args={[0.13, 0.145, 0.58, 32]} />
-        <meshPhysicalMaterial color="#efe0c2" emissive="#ff9a40" emissiveIntensity={0.16} roughness={0.5} />
-      </mesh>
-      <mesh position-y={0.79} scale={[1, 2.5, 1]}>
-        <sphereGeometry args={[0.042, 16, 16]} />
-        <meshBasicMaterial color={[5, 2.8, 0.9]} />
-      </mesh>
-    </group>
-  );
-}
-
-const VASE = [[0, 0], [0.24, 0], [0.34, 0.16], [0.38, 0.38], [0.3, 0.64], [0.14, 0.84], [0.11, 1], [0.15, 1.1], [0.12, 1.1], [0.08, 0.98]];
-
-export function Vase({ position, color }: { position: [number, number, number]; color: string }) {
-  const geometry = useMemo(() => new THREE.LatheGeometry(VASE.map(([x, y]) => new THREE.Vector2(x, y)), 56), []);
-  useEffect(() => () => geometry.dispose(), [geometry]);
-  return (
-    <mesh geometry={geometry} position={position} castShadow receiveShadow>
-      <meshPhysicalMaterial color={color} map={kit.glazeMap} roughness={0.3} clearcoat={0.7} clearcoatRoughness={0.2} side={THREE.DoubleSide} />
-    </mesh>
   );
 }

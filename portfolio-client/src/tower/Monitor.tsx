@@ -1,125 +1,50 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { useThree, type ThreeEvent } from "@react-three/fiber";
+import { useEffect, useState } from "react";
+import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import { canvasTexture } from "./art";
 import { kit } from "./kit";
-import { setCursor } from "./layout";
-import { contacts, email } from "./links";
 import Part from "./Part";
 
-const [W, H] = [6.1, 3.5];
-const [PW, PH] = [1920, 1100];
-const FONT = '"Barlow Condensed"';
+const [W, H] = [6.2, 3.49];
 
-type Ctx = CanvasRenderingContext2D;
-type Rect = [x: number, y: number, w: number, h: number];
+/**
+ * Video for the monitor. Save an MP4 in public/tower/ and put its address here, such as
+ * "/tower/monitor.mp4". It plays silently in a loop. Until then the screen shows its wallpaper.
+ */
+const VIDEO: string = "";
 
-interface Spot {
-  label: string;
-  at: Rect;
-  open: () => void;
-}
-
-/** Everything on the screen that can be pressed. */
-const SPOTS: Spot[] = [
-  { label: "More about me", at: [826, 600, 560, 128], open: () => document.getElementById("about")?.scrollIntoView() },
-  ...contacts.map((link, i) => ({
-    label: link.label,
-    at: [110 + i * 435, 876, 395, 164] as Rect,
-    open: () => {
-      if (link === email) window.location.href = link.href;
-      else window.open(link.href, "_blank", "noopener,noreferrer");
-    },
-  })),
-];
-
-const FACTS = ["Software engineer in Atlanta", "Application Developer at Cummins", "Computer Science, Georgia State"];
-
-const box = (g: Ctx, [x, y, w, h]: Rect, color: string, radius = 14) => {
-  g.fillStyle = color;
-  g.beginPath();
-  g.roundRect(x, y, w, h, radius);
-  g.fill();
-};
-
-/** Dusk over hills. */
-function wallpaper(g: Ctx) {
-  const sky = g.createLinearGradient(0, 0, 0, PH);
-  ["#12343b", "#2f6a68", "#e0a45c"].forEach((c, i) => sky.addColorStop([0, 0.5, 0.95][i], c));
-  g.fillStyle = sky;
-  g.fillRect(0, 0, PW, PH);
-  ["#22575a", "#174347", "#0d2d32"].forEach((color, i) => {
-    g.fillStyle = color;
-    g.beginPath();
-    g.moveTo(0, PH);
-    for (let x = 0; x <= PW; x += 20) g.lineTo(x, 700 + i * 110 + Math.sin(x / (330 - i * 50) + i * 2.1) * (80 - i * 15));
-    g.lineTo(PW, PH);
-    g.fill();
-  });
-}
-
-const screenTexture = (hovered: number | null) =>
-  canvasTexture(PW, PH, (g) => {
-    wallpaper(g);
-    g.textBaseline = "middle";
-
-    // The "about me" window
-    box(g, [118, 72, 1700, 740], "rgba(0,0,0,.35)", 22);
-    box(g, [110, 56, 1700, 740], "#efe7d8", 20);
-    g.save();
-    g.beginPath();
-    g.roundRect(110, 56, 1700, 740, 20);
-    g.clip();
-    g.fillStyle = "#c9c4b8";
-    g.fillRect(110, 56, 1700, 88);
-    g.restore();
-    g.fillStyle = "#2a2521";
-    g.font = `700 60px ${FONT}`;
-    g.fillText("About me", 150, 104);
-    ["#8f8a80", "#8f8a80", "#d9502f"].forEach((color, i) => box(g, [1620 + i * 58, 80, 40, 40], color, 8));
-
-    g.drawImage(kit.portrait.image as CanvasImageSource, 150, 184, 600, 572);
-
-    g.fillStyle = "#1f1a17";
-    g.font = `700 168px ${FONT}`;
-    g.fillText("David Salas", 820, 270);
-    g.font = `600 84px ${FONT}`;
-    g.fillStyle = "#453c35";
-    FACTS.forEach((fact, i) => g.fillText(fact, 826, 388 + i * 82, 940));
-
-    SPOTS.forEach(({ label, at }, i) => {
-      const [x, y, w, h] = at;
-      const on = hovered === i;
-      const main = i === 0;
-      box(g, at, on ? "#f59a4a" : main ? "#231b16" : "#efe7d8", main ? 14 : 24);
-      g.fillStyle = main && !on ? "#f0e6d6" : "#231b16";
-      g.font = `700 ${main ? 80 : 96}px ${FONT}`;
-      g.textAlign = "center";
-      g.fillText(label, x + w / 2, y + h / 2 + 6);
-      g.textAlign = "left";
-    });
-  });
-
-const spotAt = (e: ThreeEvent<MouseEvent>) => {
-  const [x, y] = [e.uv!.x * PW, (1 - e.uv!.y) * PH];
-  const i = SPOTS.findIndex(({ at }) => x > at[0] && x < at[0] + at[2] && y > at[1] && y < at[1] + at[3]);
-  return i < 0 ? null : i;
-};
-
-/** Slim monitor with a light bar. It shows an about me, and its buttons work. Stands on y = 0. */
-export default function Monitor({ position }: { position: [number, number, number] }) {
-  const [hovered, setHovered] = useState<number | null>(null);
+/** Starts the video and returns its picture once there is one. */
+function useVideo() {
+  const [video, setVideo] = useState<THREE.VideoTexture | null>(null);
   const invalidate = useThree((state) => state.invalidate);
-  const screen = useMemo(() => screenTexture(hovered), [hovered]);
   useEffect(() => {
-    invalidate();
-    return () => screen.dispose();
-  }, [screen, invalidate]);
-  const hover = useCallback((spot: number | null) => {
-    setHovered(spot);
-    setCursor(spot === null ? "" : "pointer");
-  }, []);
+    if (!VIDEO) return;
+    const element = document.createElement("video");
+    Object.assign(element, { src: VIDEO, muted: true, loop: true, playsInline: true });
+    const texture = new THREE.VideoTexture(element);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    let next = 0;
+    const draw = () => {
+      invalidate();
+      next = element.requestVideoFrameCallback?.(draw) ?? 0;
+    };
+    element.addEventListener("playing", () => {
+      setVideo(texture);
+      draw();
+    }, { once: true });
+    element.play().catch(() => {});
+    return () => {
+      element.cancelVideoFrameCallback?.(next);
+      element.pause();
+      element.removeAttribute("src");
+      texture.dispose();
+    };
+  }, [invalidate]);
+  return video;
+}
 
+/** Slim monitor with a light bar. Stands on y = 0. */
+export default function Monitor({ position }: { position: [number, number, number] }) {
+  const video = useVideo();
   return (
     <group position={position}>
       <Part size={[2.1, 0.05, 1.1]} bevel={0.02} position={[0, 0.025, -0.05]} material={kit.blackSteel} />
@@ -127,24 +52,9 @@ export default function Monitor({ position }: { position: [number, number, numbe
       <group position={[0, 0.42 + H / 2, 0]}>
         <Part size={[W + 0.1, H + 0.12, 0.09]} bevel={0.03} material={kit.blackPlastic} />
         <Part size={[W * 0.6, H * 0.6, 0.16]} bevel={0.06} position={[0, -0.2, -0.1]} material={kit.blackPlastic} />
-        <mesh
-          position={[0, 0.01, 0.047]}
-          onPointerMove={(e) => {
-            e.stopPropagation();
-            hover(spotAt(e));
-          }}
-          onPointerOut={() => hover(null)}
-          onClick={(e) => {
-            e.stopPropagation();
-            const spot = spotAt(e);
-            if (spot === null) return;
-            // The camera may move off without the mouse moving
-            hover(null);
-            SPOTS[spot].open();
-          }}
-        >
+        <mesh position={[0, 0.01, 0.047]}>
           <planeGeometry args={[W, H]} />
-          <meshStandardMaterial color="#000000" emissive="#ffffff" emissiveMap={screen} emissiveIntensity={0.85} roughness={0.35} />
+          <meshStandardMaterial color="#000000" emissive="#ffffff" emissiveMap={video ?? kit.wallpaper} emissiveIntensity={0.72} roughness={0.35} />
         </mesh>
         {/* Light bar */}
         <mesh position={[0, H / 2 + 0.17, 0.1]} rotation-z={Math.PI / 2} material={kit.blackSteel} castShadow>

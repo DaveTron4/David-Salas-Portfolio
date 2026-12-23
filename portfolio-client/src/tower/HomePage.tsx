@@ -1,5 +1,4 @@
-import { invalidate } from "@react-three/fiber";
-import { Component, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Component, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import "@fontsource/barlow/400.css";
 import "@fontsource/barlow/600.css";
 import "@fontsource/barlow-condensed/600.css";
@@ -12,22 +11,21 @@ import { loadKit } from "./kit";
 import { findSong } from "./songs";
 import { useMusic, type MusicStatus } from "./useMusic";
 import AboutPanel from "./AboutPanel";
-import ContactPanel, { type Copied } from "./ContactPanel";
+import ContactPanel from "./ContactPanel";
 import ExperiencePanel from "./ExperiencePanel";
-import { EMAIL, github, linkedin, RESUME } from "./links";
-import type { Inset } from "./Rig";
+import Loader from "./Loader";
+import Nav from "./Nav";
+import Pills from "./Pills";
+import { github, linkedin, resume } from "./links";
+import type { Flight, Inset } from "./Rig";
 import Scene from "./Scene";
+import { SECTIONS, useScroller, type SectionId } from "./useScroller";
 
 const TRAY_MS = 480;
 const RETURN_MS = 1500;
 const DISC_MS = 2300;
 /** How long the open case stays up after its disc leaves for the player. */
 const LIFT_MS = 550;
-
-/** How long the phone and button say that the address was copied. */
-const COPIED_MS = 5000;
-/** Number of the last section, counting the intro as 0. */
-const LAST = 4;
 
 const REDUCED = "(prefers-reduced-motion: reduce)";
 
@@ -49,15 +47,14 @@ const SceneFallback = () => (
 );
 
 /** The list and details still work when the browser can't run WebGL. */
-class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+class SceneBoundary extends Component<{ children: ReactNode; onFail: () => void }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError = () => ({ failed: true });
+  componentDidCatch() {
+    this.props.onFail();
+  }
   render() {
-    return this.state.failed ? (
-      <SceneFallback />
-    ) : (
-      this.props.children
-    );
+    return this.state.failed ? null : this.props.children;
   }
 }
 
@@ -79,9 +76,6 @@ const neighbor = (from: number | null, step: 1 | -1) => {
   return i;
 };
 
-/** Finishes the scroll when something is used while its section is only partly in view. */
-const settle = (id: string) => document.getElementById(id)?.scrollIntoView();
-
 const projectUrl = (cd: Cd) => (cd.kind === "project" ? (cd.liveUrl ?? cd.githubUrl) : null);
 
 interface Layout {
@@ -89,13 +83,14 @@ interface Layout {
   inset: Inset;
 }
 
-/** Must agree with the panel's size in home.css. */
+/** Must agree with the sizes of the panel and the links in home.css. */
 function measure(): Layout {
   const { innerWidth: w, innerHeight: h } = window;
   const narrow = w <= 860;
+  const top = narrow ? 56 : 64;
   return {
     stacked: w / h < 1.1,
-    inset: narrow ? { right: 0, bottom: Math.round(h * 0.48) } : { right: 368, bottom: 0 },
+    inset: narrow ? { top, right: 0, bottom: Math.round(h * 0.48) } : { top, right: 368, bottom: 0 },
   };
 }
 
@@ -107,6 +102,7 @@ function useLayout() {
         const next = measure();
         const same =
           old.stacked === next.stacked &&
+          old.inset.top === next.inset.top &&
           old.inset.right === next.inset.right &&
           old.inset.bottom === next.inset.bottom;
         return same ? old : next;
@@ -119,7 +115,8 @@ function useLayout() {
 
 export default function HomePage() {
   const reducedMotion = useReducedMotion();
-  const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
+  /** "built" has everything loaded but not on screen yet. */
+  const [status, setStatus] = useState<"loading" | "built" | "ready" | "failed">("loading");
   const [out, setOut] = useState<ReadonlySet<number>>(new Set());
   const [active, setActive] = useState<number | null>(null);
   const [loaded, setLoaded] = useState<number | null>(null);
@@ -129,19 +126,21 @@ export default function HomePage() {
   const music = useMusic();
   const { prepare, start, toggle, stop, clear } = music;
   const heading = useRef<HTMLHeadingElement>(null);
-  const work = useRef<HTMLElement>(null);
   const progress = useRef(0);
+  const flight = useRef<Flight | null>(null);
   /** 0 intro, 1 projects and music, 2 experience, 3 about, 4 contact. */
   const [section, setSection] = useState(0);
   const [openJob, setOpenJob] = useState<number | null>(null);
-  const [copied, setCopied] = useState<Copied>("no");
   const { stacked, inset } = useLayout();
+  const locked = openJob !== null || status === "loading" || status === "built";
+  const go = useScroller({ progress, flight, locked, reducedMotion, onSection: setSection });
+  const goTo = useCallback((id: SectionId) => go(SECTIONS.indexOf(id)), [go]);
 
   useEffect(() => {
     const pending = timers.current;
     let mounted = true;
     loadKit().then(
-      () => mounted && setStatus("ready"),
+      () => mounted && setStatus("built"),
       () => mounted && setStatus("failed"),
     );
     document.title = "David Salas · Software Engineer";
@@ -155,6 +154,12 @@ export default function HomePage() {
   useEffect(() => {
     if (selected !== null) heading.current?.focus({ preventScroll: true });
   }, [selected]);
+
+  // The page holds still under the loading screen and while a locker is open
+  useEffect(() => {
+    document.documentElement.classList.toggle("is-locked", locked);
+    return () => document.documentElement.classList.remove("is-locked");
+  }, [locked]);
 
   /** One timer per key, so a newer action on the same CD replaces the older one. */
   const later = useCallback(
@@ -187,7 +192,7 @@ export default function HomePage() {
   const open = useCallback(
     (i: number) => {
       if (selected === i) return;
-      settle("work");
+      goTo("work");
       if (selected !== null) slideInLater(selected, RETURN_MS);
       window.clearTimeout(timers.current.get(`tray-${i}`));
       setSelected(i);
@@ -199,7 +204,7 @@ export default function HomePage() {
       if (cd.kind === "music") findSong(cd.appleId).catch(() => {});
       later("open", alreadyOut ? 0 : TRAY_MS, () => setActive(i));
     },
-    [selected, out, later, setTray, slideInLater],
+    [selected, out, later, setTray, slideInLater, goTo],
   );
 
   const toggleTray = useCallback(
@@ -270,29 +275,11 @@ export default function HomePage() {
     [play, eject, stop, toggle, load, loaded],
   );
 
-  useEffect(() => {
-    const update = () => {
-      const distance = work.current!.offsetTop;
-      const p = Math.min(LAST, Math.max(0, window.scrollY / distance));
-      progress.current = reducedMotion ? Math.round(p) : p;
-      setSection(Math.round(p));
-      invalidate();
-    };
-    update();
-    window.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("resize", update);
-    return () => {
-      window.removeEventListener("scroll", update);
-      window.removeEventListener("resize", update);
-    };
-  }, [reducedMotion]);
-
-  // Tidy up on the way out: put the open case back, close the open locker, reset the phone.
+  // Tidy up on the way out: put the open case back, close the open locker.
   const [left, setLeft] = useState(section);
   if (left !== section) {
     setLeft(section);
     if (section !== 2) setOpenJob(null);
-    if (section !== LAST) setCopied("no");
   }
   const tidied = useRef(section);
   useEffect(() => {
@@ -301,35 +288,41 @@ export default function HomePage() {
     if (section !== 1 && selected !== null) close();
   }, [section, selected, close]);
 
-  const copyEmail = useCallback(() => {
-    settle("contact");
-    const reset = () => {
-      window.clearTimeout(timers.current.get("phone"));
-      timers.current.set("phone", window.setTimeout(() => setCopied("no"), COPIED_MS));
-    };
-    Promise.resolve(navigator.clipboard?.writeText(EMAIL) ?? Promise.reject())
-      .then(() => setCopied("yes"), () => setCopied("failed"))
-      .then(reset);
-  }, []);
-
   const showJob = useCallback((i: number) => {
-    settle("experience");
+    goTo("experience");
     setOpenJob(i);
-  }, []);
+  }, [goTo]);
   const toggleJob = useCallback((i: number) => {
-    settle("experience");
+    goTo("experience");
     setOpenJob((current) => (current === i ? null : i));
-  }, []);
+  }, [goTo]);
+  const back = useCallback(() => {
+    setOpenJob(null);
+    if (selected !== null) close();
+  }, [selected, close]);
+
+  /** Links within the page. */
+  const follow = (e: MouseEvent) => {
+    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+    const hash = (e.target as Element).closest("a")?.getAttribute("href");
+    const id = SECTIONS.find((name) => hash === `#${name}`);
+    if (!id) return;
+    e.preventDefault();
+    setOpenJob(null);
+    history.replaceState(history.state, "", id === "top" ? window.location.pathname : hash);
+    goTo(id);
+    document.getElementById(id)!.focus({ preventScroll: true });
+  };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      if (selected !== null) close();
-      setOpenJob(null);
+      if (e.key === "Escape") back();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [selected, close]);
+  }, [back]);
+
+  const showRoom = useCallback(() => setStatus((now) => (now === "built" ? "ready" : now)), []);
 
   const cd = selected === null ? null : cds[selected];
   const inPlayer = loaded === null ? null : cds[loaded];
@@ -347,53 +340,49 @@ export default function HomePage() {
           : MUSIC_TEXT[music.status].toUpperCase();
 
   return (
-    <main className="home-page">
-      <div className={status === "ready" ? "home-stage is-ready" : "home-stage"}>
+    <main className="home-page" onClick={follow}>
+      <Loader done={status === "ready" || status === "failed"} />
+      <Nav section={section} />
+      <div className="home-stage">
         {status === "failed" && <SceneFallback />}
-        {status === "ready" && (
-          <SceneBoundary>
+        {(status === "built" || status === "ready") && (
+          <SceneBoundary onFail={() => setStatus("failed")}>
             <Scene
               playing={playing && section === 1}
-              {...{ out, active, loaded, toggleTray, open, load, controls, readout, reducedMotion, progress, inset, stacked, openJob, toggleJob }}
-              copied={copied === "yes"}
-              onPhone={copyEmail}
+              {...{ out, active, loaded, toggleTray, open, load, controls, readout, reducedMotion, progress, flight, inset, stacked, openJob, toggleJob }}
+              onBack={back}
+              onReady={showRoom}
             />
           </SceneBoundary>
         )}
       </div>
 
-      <section className="intro" id="top">
-        {/* The scene shows the name in steel; this copy covers loading and screen readers. */}
-        <h1 className={status === "ready" ? "visually-hidden" : undefined}>
-          David Salas
-        </h1>
-        <div className="intro-card">
+      <section className="intro" id="top" tabIndex={-1} aria-label="Introduction">
+        {/* The room shows the name in neon; this copy is for screen readers and browsers without 3D. */}
+        <h1 className={status === "failed" ? undefined : "visually-hidden"}>David Salas Carrascal</h1>
+        <div className="intro-text">
           <p>
-            I'm a software engineer in Atlanta. I build full-stack web apps, and I'm into Y2K tech,
-            industrial design and heavy bands.
+            I'm a software engineer in Atlanta. I build full-stack web apps, and I'm into Y2K tech, industrial design and
+            heavy bands.
           </p>
           <div className="tower-actions">
             <a className="tower-primary" href="#work">
               See my projects
             </a>
-            <a href={RESUME} target="_blank" rel="noopener noreferrer">
-              Resume
-            </a>
+            <a href="#contact">Contact me</a>
           </div>
-          <nav aria-label="Links">
-            <a href="#experience">Experience</a>
-            <a href="#about">About</a>
-            <a href="#contact">Contact</a>
-            {[github, linkedin].map(({ label, href }) => (
+          {/* Wider screens have these in the bar at the top */}
+          <p className="intro-links">
+            {[github, linkedin, resume].map(({ label, href }) => (
               <a key={label} href={href} target="_blank" rel="noopener noreferrer">
                 {label}
               </a>
             ))}
-          </nav>
+          </p>
         </div>
       </section>
 
-      <section className="work" id="work" ref={work} aria-label="Projects and music">
+      <section className="work" id="work" tabIndex={-1} aria-label="Projects and music">
       <aside className="tower-panel">
         {cd && selected !== null ? (
           <Details
@@ -463,16 +452,16 @@ export default function HomePage() {
       </aside>
       </section>
 
-      <section className="work" id="experience" aria-label="Experience and skills">
+      <section className="work" id="experience" tabIndex={-1} aria-label="Experience and skills">
         <ExperiencePanel openJob={openJob} onOpen={showJob} onClose={() => setOpenJob(null)} />
       </section>
 
-      <section className="work" id="about" aria-label="About">
+      <section className="work" id="about" tabIndex={-1} aria-label="About">
         <AboutPanel />
       </section>
 
-      <section className="work" id="contact" aria-label="Contact">
-        <ContactPanel copied={copied} onCopy={copyEmail} />
+      <section className="work" id="contact" tabIndex={-1} aria-label="Contact">
+        <ContactPanel />
       </section>
 
       {section !== 1 && inPlayer?.kind === "music" && (
@@ -543,11 +532,7 @@ function Details({
         <>
           <p className="tower-summary">{cd.summary}</p>
           <p>{cd.description}</p>
-          <ul className="tower-tech">
-            {cd.technologies.map((tech) => (
-              <li key={tech}>{tech}</li>
-            ))}
-          </ul>
+          <Pills items={cd.technologies} label="Built with" />
         </>
       ) : (
         <p className="tower-summary">{cd.track}</p>

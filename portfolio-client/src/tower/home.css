@@ -1,7 +1,10 @@
-@media (prefers-reduced-motion: no-preference) {
-  html:has(.home-page) {
-    scroll-behavior: smooth;
-  }
+html:has(.home-page) {
+  background: #17110d;
+  scrollbar-gutter: stable;
+  scrollbar-color: #6b5843 #17110d;
+}
+html.is-locked {
+  overflow: hidden;
 }
 .home-page {
   --paper: #231b16;
@@ -9,6 +12,8 @@
   --muted-ink: #b7a792;
   --signal: #f59a4a;
   --raised: #35291f;
+  /* Must agree with measure() in HomePage.tsx */
+  --nav: 64px;
   position: relative;
   background: #150e09;
   color: var(--ink);
@@ -21,28 +26,20 @@
   height: 100dvh;
   margin-bottom: -100dvh;
 }
-.home-stage canvas {
-  animation: appear 0.5s ease-out;
-}
-@keyframes appear {
-  from {
-    opacity: 0;
-  }
-}
 .intro,
 .work {
   position: relative;
-  height: 100dvh;
+  min-height: 100dvh;
   pointer-events: none;
+  outline: none;
 }
 .intro {
   display: flex;
   flex-direction: column;
-  padding: clamp(1.25rem, 4vw, 3.5rem);
+  padding: calc(var(--nav) + 1rem) clamp(1.25rem, 4vw, 3.5rem) clamp(2rem, 9vh, 5.5rem);
 }
 .intro h1 {
-  margin-top: 6vh;
-  font: 700 clamp(5rem, 17vw, 17rem)/0.88 "Barlow Condensed", sans-serif;
+  font: 700 clamp(3.5rem, 11vw, 10rem)/0.9 "Barlow Condensed", sans-serif;
   text-align: center;
   text-transform: uppercase;
 }
@@ -53,35 +50,105 @@
   overflow: hidden;
   clip-path: inset(50%);
 }
-.intro-card {
+.intro-text {
   display: grid;
-  gap: 1.1rem;
-  max-width: 29rem;
+  gap: 1.4rem;
+  max-width: 27rem;
   margin-top: auto;
-  padding: 1.5rem 1.6rem;
-  background: var(--paper);
+}
+.intro-text p {
+  font-size: 1.45rem;
+  line-height: 1.4;
+  text-wrap: pretty;
+  text-shadow: 0 0 1.2rem #150e09, 0 1px 3px #150e09;
+}
+.intro-text a {
   pointer-events: auto;
 }
-.intro-card p {
-  font-size: 1.25rem;
-  line-height: 1.45;
-  text-wrap: pretty;
+.intro-text .tower-actions > :not(.tower-primary) {
+  background: rgb(21 14 9 / 0.55);
 }
-.intro-card nav {
+.intro-text .intro-links {
+  display: none;
+}
+
+.site-nav {
+  position: fixed;
+  z-index: 2;
+  inset: 0 0 auto;
+  height: var(--nav);
   display: flex;
-  flex-wrap: wrap;
-  gap: 0 1.5rem;
+  align-items: center;
+  gap: clamp(0.5rem, 2.4vw, 2rem);
+  padding: 0 clamp(1.25rem, 4vw, 3.5rem);
+  /* Chromium can skip drawing the scene next to square-cornered boxes on top of it. */
+  border-radius: 1px;
+  transition: background 0.4s;
   font-weight: 600;
 }
-.intro-card nav a {
-  display: inline-flex;
+.site-nav.is-solid {
+  background: #17110d;
+}
+.site-nav ul {
+  display: flex;
+  gap: clamp(0.25rem, 1.6vw, 1.5rem);
+}
+.site-nav a {
+  display: flex;
   align-items: center;
   min-height: 2.75rem;
-  text-decoration: underline;
-  text-underline-offset: 0.25em;
+  padding: 0 0.35rem;
 }
-.intro-card nav a:hover {
+.site-nav a:hover {
   color: var(--signal);
+}
+.site-nav a[aria-current] {
+  box-shadow: inset 0 -3px var(--signal);
+}
+.site-nav:not(.is-solid) .brand {
+  visibility: hidden;
+}
+.site-nav .brand {
+  margin-right: auto;
+  font: 700 1.5rem/1 "Barlow Condensed", sans-serif;
+}
+.site-nav .elsewhere {
+  padding-left: clamp(0.5rem, 2vw, 2rem);
+  border-left: 1px solid rgb(240 230 214 / 0.3);
+}
+
+/* Placeholder until there is a proper loading animation */
+.loader {
+  position: fixed;
+  z-index: 3;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1.75rem;
+  background: #150e09;
+  font: 600 1.4rem/1 "Barlow Condensed", sans-serif;
+  transition: opacity 0.7s, visibility 0.7s;
+}
+.loader.is-done {
+  opacity: 0;
+  visibility: hidden;
+}
+.loader i {
+  width: 8.5rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: conic-gradient(#8f9396, #e9ecee 8%, #8f9396 17%, #c9b8d8 25%, #8f9396 34%, #a8d3cf 42%, #8f9396 50%, #e9ecee 58%, #8f9396 67%, #c9b8d8 75%, #8f9396 84%, #a8d3cf 92%, #8f9396);
+  mask: radial-gradient(circle, #0000 13%, #000 13.6% 69.6%, #0000 70.4%);
+  animation: turn 1.8s linear infinite;
+}
+.loader.is-done i {
+  animation-play-state: paused;
+}
+@keyframes turn {
+  to {
+    rotate: 1turn;
+  }
 }
 .mini-player {
   position: fixed;
@@ -108,18 +175,18 @@
   padding: 3rem;
   color: #fff;
 }
+/* As tall as its content, so the page scrolls through it before the room moves on. */
 .tower-panel {
-  position: absolute;
-  inset: 0 0 0 auto;
+  position: relative;
   width: 23rem;
+  min-height: 100dvh;
+  margin-left: auto;
   pointer-events: auto;
-  /* Chromium can skip drawing the scene next to a square-cornered scrolling panel. */
-  border-radius: 1px;
   display: flex;
   flex-direction: column;
   gap: 1rem;
-  overflow-y: auto;
-  padding: 2rem 1.75rem 0;
+  border-radius: 1px;
+  padding: calc(var(--nav) + 1.75rem) 1.75rem 0;
   background: var(--paper);
 }
 .tower-panel h2 {
@@ -164,12 +231,64 @@
   color: var(--signal);
   font-weight: 700;
 }
-.tower-tech {
+.pills {
+  position: relative;
+  flex: none;
+  margin-inline: -1.75rem;
+  overflow: hidden;
+  mask: linear-gradient(90deg, #0000, #000 1.75rem calc(100% - 1.75rem), #0000);
+}
+.pills-track {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1rem;
-  color: var(--muted-ink);
+  width: max-content;
+  animation: drift 30s linear infinite;
+}
+.pills-track.is-reverse {
+  animation-direction: reverse;
+}
+.pills:is(:hover, :focus-visible) .pills-track {
+  animation-play-state: paused;
+}
+@keyframes drift {
+  to {
+    transform: translateX(-50%);
+  }
+}
+.pills ul {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.2rem 0.5rem 0.2rem 0;
+}
+.pill {
+  padding: 0.35rem 0.85rem;
+  border-radius: 99px;
+  background: rgb(240 230 214 / 0.13);
+  font-size: 0.95rem;
   font-weight: 600;
+  white-space: nowrap;
+}
+.home-page .pills:focus-visible {
+  outline-offset: -3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pills {
+    margin-inline: 0;
+    mask: none;
+  }
+  .pills-track {
+    width: auto;
+    animation: none;
+  }
+  .pills ul {
+    flex-wrap: wrap;
+  }
+  .pills ul[aria-hidden],
+  .pill.is-copy {
+    display: none;
+  }
+  .loader i {
+    animation: none;
+  }
 }
 .tower-actions {
   display: flex;
@@ -262,23 +381,85 @@
 .contact-end a:hover {
   color: var(--signal);
 }
-.job-list button {
+.experience-panel.is-open {
+  height: 100dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.timeline li {
+  position: relative;
+  padding-left: 1.6rem;
+}
+.timeline li::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0.375rem;
+  width: 2px;
+  background: #6b5843;
+}
+.timeline li:first-child::before {
+  top: 1.2rem;
+}
+.timeline li:last-child::before {
+  bottom: calc(100% - 1.2rem);
+}
+.timeline li::after {
+  content: "";
+  position: absolute;
+  top: 0.85rem;
+  left: 0;
+  width: 0.875rem;
+  aspect-ratio: 1;
+  border: 3px solid var(--signal);
+  border-radius: 50%;
+  background: var(--paper);
+}
+.timeline li:has(button:is(:hover, :focus-visible))::after {
+  background: var(--signal);
+}
+.timeline button {
   display: grid;
   width: 100%;
-  padding: 0.55rem 0.4rem;
+  padding: 0.55rem 0.5rem 0.8rem;
   border-radius: 2px;
   text-align: left;
   line-height: 1.35;
   cursor: pointer;
 }
-.job-list button:hover {
+.timeline button:hover {
   background: var(--raised);
 }
-.job-list strong {
+.timeline time {
+  color: var(--signal);
   font-weight: 600;
 }
-.job-list span {
+.timeline strong {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+.timeline span {
   color: var(--muted-ink);
+}
+.skill-rows {
+  display: grid;
+  gap: 0.9rem;
+}
+.skill-rows h4 {
+  margin-bottom: 0.25rem;
+  color: var(--muted-ink);
+  font-weight: 600;
+}
+.job-points {
+  display: grid;
+  gap: 0.8rem;
+  padding-left: 1.1rem;
+  list-style: disc;
+  line-height: 1.5;
+}
+.job-points ::marker {
+  color: var(--signal);
 }
 .skill-list {
   display: grid;
@@ -289,27 +470,59 @@
   font-weight: 600;
 }
 @media (max-width: 860px) {
-  .tower-panel {
+  .home-page {
+    --nav: 56px;
+  }
+  .site-nav {
+    padding: 0 0.75rem;
+  }
+  .site-nav :is(.brand, .elsewhere) {
+    display: none;
+  }
+  .site-nav ul {
+    flex: 1;
+    justify-content: space-between;
+  }
+  .intro-text {
+    gap: 1rem;
+  }
+  .intro-text p {
+    font-size: 1.2rem;
+  }
+  .intro-text .intro-links {
+    display: flex;
+    gap: 1.75rem;
+    font-weight: 600;
+  }
+  .intro-links a {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+  .tower-panel,
+  .experience-panel.is-open {
+    position: absolute;
     inset: auto 0 0;
     width: auto;
+    min-height: 0;
     height: 48dvh;
+    overflow-y: auto;
     padding: 1.25rem 1.25rem 0;
   }
   .tower-panel h2 {
     font-size: 2.4rem;
   }
+  .pills {
+    margin-inline: -1.25rem;
+  }
   .tower-deck {
     margin-inline: -1.25rem;
     padding: 0.75rem 1.25rem;
   }
-  .intro-card nav {
-    display: grid;
-    grid-template-columns: repeat(3, auto);
-    justify-content: start;
-    column-gap: 2rem;
-  }
   .mini-player {
-    top: 1rem;
+    top: calc(var(--nav) + 0.5rem);
     bottom: auto;
   }
 }

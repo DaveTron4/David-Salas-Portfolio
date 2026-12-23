@@ -2,8 +2,12 @@ import * as THREE from "three";
 import { EXRLoader } from "three/examples/jsm/loaders/EXRLoader.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { toCreasedNormals } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { brushedTexture, loadFonts, marbleTexture, potTexture, ribTexture, wornPaintTexture } from "./art";
+import { brushedTexture, loadAlbums, loadFonts, marbleTexture, potTexture, ribTexture, sheenTexture, wornPaintTexture } from "./art";
+import { loadBooks } from "./library";
+import { cds } from "./cds";
 import { FLOOR_D, ROOM_W, WALL_H } from "./layout";
+import { loadIcons, loadModels } from "./models";
+import { loadPictures } from "./pictures";
 
 /** Shared materials. Filled once by loadKit(), before the scene mounts. */
 export interface Kit {
@@ -23,9 +27,15 @@ export interface Kit {
   ribs: THREE.Material;
   glass: THREE.Material;
   caseGlass: THREE.Material;
+  /** Clear sheet behind the neon name. */
+  acrylic: THREE.Material;
+  /** Edges of a jewel case, and light on its lid. */
+  caseEdge: THREE.Material;
+  sheen: THREE.Material;
   glassEdge: THREE.Material;
   playerWood: THREE.Material;
   shelfWood: THREE.Material;
+  slatWood: THREE.Material;
   concrete: THREE.Material;
   stem: THREE.Material;
   silver: THREE.Material;
@@ -42,7 +52,12 @@ export interface Kit {
   clayNormal: THREE.Texture;
   clayMap: THREE.Texture;
   glazeMap: THREE.Texture;
-  letters: THREE.Material;
+  /** Polished metal that mirrors the room. */
+  polished: THREE.Material;
+  /** Leaf cut out of a scan, for vines. */
+  leaf: THREE.Texture;
+  /** Foggy woods on the monitor. */
+  wallpaper: THREE.Texture;
   lockerRed: THREE.Material;
   lockerBlue: THREE.Material;
   lockerInside: THREE.Material;
@@ -75,7 +90,8 @@ function warm({ image: { data } }: THREE.DataTexture) {
 async function build() {
   const textures = new THREE.TextureLoader();
   const load = (name: string) => textures.loadAsync(`/tower/${name}.webp`);
-  const [environment, [grainNormal, woodNormal, leather, clay], [wall, wallNormal], [walnut, walnutNormal, walnutRough], [parquet, parquetNormal, parquetRough], rosewood, portrait] =
+  const fonts = loadFonts();
+  const [environment, [grainNormal, woodNormal, leather, clay], [wall, wallNormal], [walnut, walnutNormal, walnutRough], [parquet, parquetNormal, parquetRough], rosewood, portrait, leaf, wallpaper] =
     await Promise.all([
       new EXRLoader().loadAsync("/tower/warehouse.exr"),
       Promise.all(["grain-normal", "wood-normal", "leather-normal", "clay-normal"].map(load)),
@@ -84,9 +100,16 @@ async function build() {
       Promise.all(["parquet-color", "parquet-normal", "parquet-rough"].map(load)),
       load("rosewood-color"),
       load("portrait"),
-      loadFonts(),
+      load("leaf"),
+      load("foggy-woods"),
+      fonts,
+      loadModels(),
+      loadIcons(),
+      loadPictures(),
+      loadBooks(fonts),
+      loadAlbums(cds.flatMap((cd) => (cd.kind === "music" ? [cd.appleId] : []))),
     ]);
-  for (const photo of [wall, walnut, parquet, rosewood, portrait]) photo.colorSpace = THREE.SRGBColorSpace;
+  for (const photo of [wall, walnut, parquet, rosewood, portrait, leaf, wallpaper]) photo.colorSpace = THREE.SRGBColorSpace;
   environment.mapping = THREE.EquirectangularReflectionMapping;
   warm(environment);
 
@@ -125,6 +148,9 @@ async function build() {
   // Cases lie flat and catch the skylights at a low angle, so they reflect much less.
   const caseGlass = glass.clone();
   caseGlass.envMapIntensity = 0.1;
+
+  // Lights leave no spots on it
+  const acrylic = new THREE.MeshBasicMaterial({ color: "#1a1211", transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
 
   Object.assign(kit, {
     environment,
@@ -165,6 +191,9 @@ async function build() {
     ribs: new THREE.MeshStandardMaterial({ map: ribTexture(), roughness: 0.4 }),
     glass,
     caseGlass,
+    acrylic,
+    caseEdge: new THREE.MeshStandardMaterial({ color: "#e8eef0", roughness: 0.12, envMapIntensity: 2.4, transparent: true, opacity: 0.42 }),
+    sheen: new THREE.MeshBasicMaterial({ map: sheenTexture(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.55 }),
     glassEdge: new THREE.MeshStandardMaterial({ color: "#8fc4bb", roughness: 0.15, transparent: true, opacity: 0.7 }),
     // Grain runs up the player's sides and along the shelf.
     playerWood: new THREE.MeshPhysicalMaterial({
@@ -183,6 +212,8 @@ async function build() {
       roughnessMap: tile(walnutRough, 0.14, 0.14),
       roughness: 0.7,
     }),
+    // Lighter strips for the front of the computer
+    slatWood: new THREE.MeshStandardMaterial({ color: new THREE.Color(3.4, 3.5, 3.3), map: tile(walnut, 0.3, 0.14), normalMap: tile(walnutNormal, 0.3, 0.14), roughness: 0.55 }),
     concrete: new THREE.MeshStandardMaterial({
       // The scan is four formwork panels wide. The tint takes out its green cast.
       color: new THREE.Color(0.98, 1.1, 1.6),
@@ -191,7 +222,9 @@ async function build() {
       normalScale: new THREE.Vector2(2.5, 2.5),
       roughness: 0.9,
     }),
-    letters: plastic("#1d1e20", { roughness: 0.38, metalness: 0.75, envMapIntensity: 1.4 }),
+    polished: new THREE.MeshStandardMaterial({ color: "#e4e6e8", metalness: 1, roughness: 0.07, envMapIntensity: 3 }),
+    leaf,
+    wallpaper,
     lockerRed: plastic("#b3201c", { map: paint, roughness: 0.38, metalness: 0.1 }),
     lockerBlue: plastic("#2c66a3", { map: paint, roughness: 0.4, metalness: 0.15 }),
     lockerInside: plastic("#5b5f61", { roughness: 0.6, metalness: 0.2 }),
@@ -244,8 +277,9 @@ function projectUVs(geometry: THREE.BufferGeometry) {
   return geometry;
 }
 
+/** Fine edges get a single facet, since their roundness is too small to see. */
 export const boxGeometry = (w: number, h: number, d: number, bevel: number) =>
-  projectUVs(new RoundedBoxGeometry(w, h, d, 3, Math.min(bevel, w / 2.1, h / 2.1, d / 2.1)));
+  projectUVs(new RoundedBoxGeometry(w, h, d, bevel > 0.026 ? 3 : 1, Math.min(bevel, w / 2.1, h / 2.1, d / 2.1)));
 
 /** Upright column whose front swells out and falls away toward the outer edge. */
 export function columnGeometry(left: number, right: number, back: number, front: number, height: number) {

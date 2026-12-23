@@ -1,8 +1,8 @@
-import { memo, useEffect, useMemo, useRef } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { plateTexture } from "./art";
-import Row from "./Books";
+import Row, { Library } from "./Books";
 import { jobs, skills, type Job } from "./jobs";
 import { kit } from "./kit";
 import {
@@ -21,23 +21,27 @@ import {
   smooth,
 } from "./layout";
 import { mergeBoxes, type Box } from "./merge";
-import Part, { Pressable } from "./Part";
-import Plant from "./Plants";
+import { findBook, sizeOf, type Placed } from "./library";
+import { LIKES } from "./likes";
+import Notes from "./Notes";
+import Part, { BackTo, Pressable } from "./Part";
 import Prop from "./Props";
-import { stickerSheet, type Magnet } from "./stickers";
+import { stickerSheet, type Magnet, type Stickers } from "./stickers";
+import { logosOf } from "./toolIcons";
 
 const DOOR_W = LOCKER_W - 0.14;
 const DOOR_H = LOCKER_H - 0.14;
-const SWING = 1.95;
-const PROP_Y = -1.05;
-const TOP_SHELF_Y = 1.75;
+/** Nearly flat against the next locker, so the notes inside face the viewer. */
+const SWING = 2.78;
+const PROP_Y = -0.75;
+const TOP_SHELF_Y = 1.45;
 const BANK_W = LOCKER_COLUMNS * LOCKER_W;
 const BANK_H = LOCKER_H * 2;
 
 /** Slots pressed into the door: six at the top, five at the bottom. */
 const SLOTS = [...Array.from({ length: 6 }, (_, i) => DOOR_H / 2 - 0.5 - i * 0.17), ...Array.from({ length: 5 }, (_, i) => -DOOR_H / 2 + 0.45 + i * 0.17)];
 const HANDLE = { x: DOOR_W / 2 - 0.3, y: -0.15 };
-const PLATE_Y = DOOR_H / 2 - 1.75;
+const PLATE_Y = DOOR_H / 2 - 1.72;
 
 /** Door parts are the same on every locker, so they are built once and shared. */
 let doorParts: { paint: THREE.BufferGeometry; dark: THREE.BufferGeometry; metal: THREE.BufferGeometry } | undefined;
@@ -56,7 +60,7 @@ const getDoorParts = () =>
       { size: [0.28, 0.96, 0.02], at: [HANDLE.x, HANDLE.y, 0.028], bevel: 0.01 },
       { size: [0.13, 0.42, 0.08], at: [HANDLE.x, HANDLE.y + 0.08, 0.07], bevel: 0.025 },
       // Hinge knuckles
-      ...[-1, 0, 1].map((k): Box => ({ size: [0.07, 0.42, 0.07], at: [-DOOR_W / 2 - 0.012, k * 2.6, 0.012], bevel: 0.03 })),
+      ...[-1, 0, 1].map((k): Box => ({ size: [0.07, 0.42, 0.07], at: [-DOOR_W / 2 - 0.012, k * 2.2, 0.012], bevel: 0.03 })),
     ]),
   });
 
@@ -68,6 +72,23 @@ function Magnets({ magnets, w, h }: { magnets: Magnet[]; w: number; h: number })
     </mesh>
   ));
 }
+
+/** Shares every sticker out once: each tool goes on the first door that needs it, the likes and photos are dealt around. */
+const { doors, side } = (() => {
+  const used = new Set<string>();
+  const fresh = (names: string[]) => names.flatMap(logosOf).filter((logo) => !used.has(logo) && used.add(logo));
+  const doors: Stickers[] = jobs.map(({ technologies }, i) => ({ logos: fresh(technologies), likes: [], photos: [i] }));
+  const side: Stickers = { logos: fresh(skills.flatMap(({ items }) => items)), likes: [] };
+  // Doors with few logos get the most
+  LIKES.forEach((_, i) => {
+    const total = ({ logos, likes = [] }: Stickers) => logos.length + likes.length * 1.4;
+    const emptiest = doors.reduce((least, door) => (total(door) < total(least) ? door : least));
+    emptiest.likes!.push(i);
+  });
+  // A few of the other logos fill up the emptier doors
+  for (const door of doors) while (door.logos.length + door.likes!.length < 5 && side.logos.length > 8) door.logos.push(side.logos.shift()!);
+  return { doors, side };
+})();
 
 function Locker({
   job,
@@ -84,6 +105,7 @@ function Locker({
 }) {
   const door = useRef<THREE.Group>(null!);
   const contents = useRef<THREE.Group>(null!);
+  const notes = useRef<THREE.Group>(null!);
   const t = useRef(0);
   const parts = getDoorParts();
   const { texture: stickers, magnets } = useMemo(
@@ -91,19 +113,21 @@ function Locker({
       stickerSheet({
         w: DOOR_W,
         h: DOOR_H,
-        skills: job.technologies,
-        density: 2.2,
+        stickers: doors[index],
         seed: index + 3,
-        scale: 150,
+        scale: 170,
         avoid: [
-          { x: DOOR_W / 2 - 0.72, y: 0.3, w: 1.44, h: 1.2 },
-          { x: DOOR_W / 2 - 0.85, y: DOOR_H / 2 - PLATE_Y - 0.23, w: 1.7, h: 0.46 },
-          { x: DOOR_W - 0.55, y: DOOR_H / 2 - HANDLE.y - 0.6, w: 0.55, h: 1.2 },
-          { x: DOOR_W / 2 - 0.72, y: DOOR_H - 1.3, w: 1.44, h: 1 },
+          { x: DOOR_W / 2 - 0.72, y: 0.25, w: 1.44, h: 1.15 },
+          { x: DOOR_W / 2 - 0.88, y: DOOR_H / 2 - PLATE_Y - 0.26, w: 1.76, h: 0.52 },
+          { x: DOOR_W - 0.58, y: DOOR_H / 2 - HANDLE.y - 0.62, w: 0.58, h: 1.24 },
+          { x: DOOR_W / 2 - 0.72, y: DOOR_H - 1.25, w: 1.44, h: 0.95 },
         ],
       }),
-    [job, index],
+    [index],
   );
+  // The notes are written the first time a door opens, then kept.
+  const [opened, setOpened] = useState(false);
+  if (open && !opened) setOpened(true);
   const plate = useMemo(() => plateTexture(index + 1, job.plate), [index, job]);
   useEffect(
     () => () => {
@@ -118,6 +142,7 @@ function Locker({
     if (t.current === target) return;
     t.current = approach(t.current, target, frameStep(delta, reducedMotion) / 0.9);
     door.current.rotation.y = -smooth(t.current) * SWING;
+    notes.current.visible = t.current > 0;
     contents.current.visible = t.current > 0;
     moved(state, "lockers");
   });
@@ -130,12 +155,12 @@ function Locker({
         {[PROP_Y, TOP_SHELF_Y].map((y) => (
           <Part key={y} size={[LOCKER_W - 0.06, 0.05, LOCKER_D - 0.3]} position={[0, y - 0.025, -LOCKER_D / 2]} material={kit.lockerInside} />
         ))}
-        <group position={[0.06, PROP_Y, -1.05]} scale={1.75}>
+        <group position={[0.02, PROP_Y, -0.95]} scale={2}>
           <Prop name={job.prop} />
         </group>
-        <Row from={-inside} to={index % 2 ? 0.1 : -0.25} y={TOP_SHELF_Y} z={-1.2} height={1.15} depth={0.9} thickness={0.16} seed={index + 30} />
-        <Row from={-inside} to={inside - 0.9} y={-LOCKER_H / 2 + 0.05} z={-1.3} height={1.7} depth={1.5} thickness={0.1} seed={index + 50} />
-        <Part size={[0.85, 0.6, 0.9]} bevel={0.05} position={[0.65, TOP_SHELF_Y + 0.3, -1.1]} material={index % 2 ? kit.lockerBlue : kit.playerWood} />
+        <Library books={PILES[index % PILES.length]} />
+        <Row from={-inside} to={inside - 1.1} y={-LOCKER_H / 2 + 0.05} z={-1.4} height={1.75} depth={1.5} thickness={0.16} seed={index + 50} />
+        <Part size={[0.95, 0.7, 1]} bevel={0.05} position={[0.85, -LOCKER_H / 2 + 0.4, -1.1]} material={index % 2 ? kit.lockerBlue : kit.playerWood} />
       </group>
 
       <group ref={door} position={[-DOOR_W / 2, 0, 0.012]}>
@@ -148,33 +173,50 @@ function Locker({
             <planeGeometry args={[1.52, 0.304]} />
             <meshStandardMaterial map={plate} roughness={0.7} />
           </mesh>
-          {/* The same collection covers the back of the door */}
-          {[0, Math.PI].map((turn) => (
-            <group key={turn} rotation-y={turn}>
-              <mesh position-z={0.03} receiveShadow>
-                <planeGeometry args={[DOOR_W, DOOR_H]} />
-                <meshStandardMaterial map={stickers} transparent roughness={0.45} polygonOffset polygonOffsetFactor={-2} />
-              </mesh>
-              <group position-z={0.02}>
-                <Magnets magnets={magnets} w={DOOR_W} h={DOOR_H} />
-              </group>
-            </group>
-          ))}
+          <mesh position-z={0.03} receiveShadow>
+            <planeGeometry args={[DOOR_W, DOOR_H]} />
+            <meshStandardMaterial map={stickers} transparent roughness={0.45} polygonOffset polygonOffsetFactor={-2} />
+          </mesh>
+          <group position-z={0.02}>
+            <Magnets magnets={magnets} w={DOOR_W} h={DOOR_H} />
+          </group>
+          {/* Inside of the door: the job, on sticky notes */}
+          <group ref={notes} rotation-y={Math.PI} position-z={-0.03} visible={false}>
+            <mesh receiveShadow>
+              <planeGeometry args={[DOOR_W - 0.16, DOOR_H - 0.1]} />
+              <meshStandardMaterial color="#6d6a63" roughness={0.6} metalness={0.15} />
+            </mesh>
+            {opened && <Notes job={job} w={DOOR_W - 0.2} h={DOOR_H - 0.3} />}
+          </group>
         </Pressable>
       </group>
     </group>
   );
 }
 
-const allSkills = skills.flatMap(({ items }) => items);
+/** Real books lying on the top shelf of each locker, from the bottom of the pile. */
+const SHELVED = [
+  ["pragmatic", "clean-code"],
+  ["evangelion-1", "evangelion-2", "evangelion-3", "evangelion-9", "evangelion-10"],
+  ["grokking", "design-things"],
+  ["dragonball-1", "dragonball-3", "dragonball-4", "dragonball-6"],
+  ["berserk-1", "berserk-2", "berserk-3", "berserk-6", "berserk-8"],
+  ["babel", "katabasis"],
+];
+const PILES = SHELVED.map((ids) => {
+  let y = TOP_SHELF_Y;
+  return ids.map((id, i): Placed => {
+    const at: Placed["at"] = [-0.1, y, -1.1];
+    y += sizeOf(findBook(id))[2];
+    return { id, at, pose: "flat", turn: Math.PI / 2 + (((i * 5) % 3) - 1) * 0.05 };
+  });
+});
 
-/** The end panel that faces the music station holds every skill. */
+
+/** The end panel that faces the music station holds the logos no door has. */
 function SidePanel() {
   const [w, h] = [LOCKER_D - 0.1, BANK_H - 0.2];
-  const { texture, magnets } = useMemo(
-    () => stickerSheet({ w, h, skills: allSkills, density: 0.3, seed: 77, scale: 110 }),
-    [w, h],
-  );
+  const { texture, magnets } = useMemo(() => stickerSheet({ w, h, stickers: side, seed: 77, scale: 120 }), [w, h]);
   useEffect(() => () => texture.dispose(), [texture]);
   return (
     <group position={[-BANK_W / 2 - 0.03, 0, -LOCKER_D / 2]} rotation-y={-Math.PI / 2}>
@@ -215,31 +257,47 @@ function Bodies() {
   );
 }
 
+/** Sheet of air in front of the bank with an opening for the open locker. Clicking it closes the locker. */
+function Backdrop({ openJob, onBack }: { openJob: number | null; onBack: () => void }) {
+  const geometry = useMemo(() => {
+    if (openJob === null) return null;
+    const { x, y } = LOCKER_CELLS[openJob];
+    const sheet = new THREE.Shape([[-60, -40], [90, -40], [90, 50], [-60, 50]].map(([px, py]) => new THREE.Vector2(px, py)));
+    // The hinge side is wider: the door starts behind the sheet there
+    const [left, right, low, high] = [x - LOCKER_W / 2 - 0.75, x + LOCKER_W / 2, y - LOCKER_H / 2, y + LOCKER_H / 2];
+    sheet.holes.push(new THREE.Path([[left, low], [left, high], [right, high], [right, low]].map(([px, py]) => new THREE.Vector2(px, py))));
+    return new THREE.ShapeGeometry(sheet);
+  }, [openJob]);
+  useEffect(() => () => geometry?.dispose(), [geometry]);
+  return geometry && <BackTo geometry={geometry} position-z={LOCKER_FRONT + 0.3} onBack={onBack} />;
+}
+
 function Lockers({
   openJob,
   onToggle,
+  onBack,
   reducedMotion,
 }: {
   openJob: number | null;
+  onBack: () => void;
   onToggle: (i: number) => void;
   reducedMotion: boolean;
 }) {
   const lamp = useRef<THREE.PointLight>(null!);
   const middle = FLOOR_Y + LOCKER_BASE + LOCKER_H;
-  const top = middle + LOCKER_H;
 
   // One lamp serves all lockers: adding lights on the fly would recompile every material.
   useFrame(({ invalidate }, delta) => {
-    const target = openJob === null ? 0 : 9;
-    if (openJob !== null) lamp.current.position.copy(LOCKER_CELLS[openJob]).add(new THREE.Vector3(0.35, 1.3, -0.35));
+    const target = openJob === null ? 0 : 13;
+    if (openJob !== null) lamp.current.position.copy(LOCKER_CELLS[openJob]).add(new THREE.Vector3(-0.5, 0.9, 2.1));
     if (lamp.current.intensity === target) return;
-    lamp.current.intensity = approach(lamp.current.intensity, target, frameStep(delta, reducedMotion) * 12);
+    lamp.current.intensity = approach(lamp.current.intensity, target, frameStep(delta, reducedMotion) * 16);
     invalidate();
   });
 
   return (
     <>
-      <pointLight ref={lamp} color="#ffd9a6" intensity={0} distance={4.5} decay={1.8} />
+      <pointLight ref={lamp} color="#ffd9a6" intensity={0} distance={7} decay={1.7} />
       <group position={[LOCKERS_X + BANK_W / 2, middle, LOCKER_FRONT]}>
         <Bodies />
         <SidePanel />
@@ -252,10 +310,7 @@ function Lockers({
       {jobs.map((job, i) => (
         <Locker key={job.plate} job={job} index={i} open={openJob === i} onToggle={onToggle} reducedMotion={reducedMotion} />
       ))}
-      {/* On top */}
-      <Part size={[2.1, 1, 1.6]} bevel={0.03} position={[LOCKERS_X + 1.35, top + 0.5, -0.9]} material={kit.playerWood} />
-      <Plant kind="pothos" seed={14} size={1.6} count={13} drop={2.4} pot={[0.6, 0.85, "#e3ddcf"]} position={[LOCKERS_X + 9.3, top, -0.5]} />
-      <Row from={LOCKERS_X + 4} to={LOCKERS_X + 5.7} y={top} z={-0.9} height={1.35} depth={1} thickness={0.2} seed={41} />
+      <Backdrop openJob={openJob} onBack={onBack} />
     </>
   );
 }

@@ -18,21 +18,24 @@ export const EJECT = 1.05;
 export const FEET = 0.05;
 
 export const WALL_Z = -2.4;
-/** Baseline and capital height of the name on the wall. */
-export const NAME_Y = 6.75;
-export const NAME_CAP = 1.1;
+/** Middle of the neon name on the wall. */
+export const NAME_Y = 11.2;
 /** The walnut top of the music station is at y = 0. */
 export const FLOOR_Y = -7;
+/** The room runs from its open left side to the wall past the desk. */
+export const ROOM_LEFT = -26;
+export const ROOM_RIGHT = 55.2;
 /** Width shared by the wall and floor, how far they reach up and out, and the middle of both. */
-export const ROOM_W = 96;
-export const ROOM_X = 26;
-export const WALL_H = 22;
+export const ROOM_W = ROOM_RIGHT - ROOM_LEFT;
+export const ROOM_X = (ROOM_RIGHT + ROOM_LEFT) / 2;
+export const WALL_H = 27;
 export const FLOOR_D = 50;
 
-/** Middle of each bulb hanging above the name. */
+/** Middle of each bulb hanging above the name: one height, one depth, evenly spaced. */
+const bulbs = (xs: number[], y: number) => xs.map((x) => new THREE.Vector3(x, y, -0.7));
 export const CEILING_LAMPS = {
-  wide: [new THREE.Vector3(-3.7, 8.45, -0.6), new THREE.Vector3(0.35, 8.8, -0.9), new THREE.Vector3(3.9, 8.55, -0.5)],
-  stacked: [new THREE.Vector3(-1.15, 9.75, -0.6), new THREE.Vector3(1.05, 10.2, -0.9)],
+  wide: bulbs([-4.6, 0, 4.6], NAME_Y + 2.35),
+  stacked: bulbs([-1.5, 1.5], NAME_Y + 2.75),
 };
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -69,6 +72,12 @@ export const approach = (from: number, to: number, step: number) =>
 export const frameStep = (delta: number, reducedMotion: boolean) =>
   reducedMotion ? 1000 : Math.min(delta, 0.05);
 
+/** How far in front of the camera an open case is held, so that it fits. */
+export function heldDistance({ fov, aspect }: THREE.PerspectiveCamera) {
+  const halfV = Math.tan(THREE.MathUtils.degToRad(fov / 2));
+  return Math.max((CASE_W * 2) / 0.8 / (2 * halfV * aspect), CASE_H / 0.6 / (2 * halfV));
+}
+
 export type Zone = "name" | "station" | "lockers" | "desk";
 /** Shadow-casting lights by the part of the room they cover. */
 const shadows: Record<Zone, Set<THREE.LightShadow>> = { name: new Set(), station: new Set(), lockers: new Set(), desk: new Set() };
@@ -97,12 +106,18 @@ export const setCursor = (cursor: string) => {
   document.body.style.cursor = cursor;
 };
 
-/* Tall lockers to the right of the station, each split into an upper and a lower door. */
-export const LOCKERS_X = 9.4;
-export const LOCKER_W = 2.6;
-export const LOCKER_H = 7.1;
-export const LOCKER_D = 2.9;
-export const LOCKER_BASE = 0.3;
+/** Arrow pointing back, shown wherever a click steps out of a close-up. */
+const ARROW = encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 44 44"><path d="M20 7 5 22l15 15v-9h9c4 0 7 2 9 6 1-10-5-18-15-18h-3z" fill="#f0e6d6" stroke="#17110d" stroke-width="2.5" stroke-linejoin="round"/></svg>`,
+);
+export const BACK_CURSOR = `url("data:image/svg+xml,${ARROW}") 6 22, w-resize`;
+
+/* Lockers to the right of the station, 62 cm tall each, stacked in two rows. */
+export const LOCKERS_X = 10.2;
+export const LOCKER_W = 2.9;
+export const LOCKER_H = 6.2;
+export const LOCKER_D = 3;
+export const LOCKER_BASE = 0.35;
 export const LOCKER_COLUMNS = 4;
 export const LOCKER_FRONT = WALL_Z + LOCKER_D + 0.1;
 /** Middle of each door: upper row first, left to right. */
@@ -117,13 +132,21 @@ export const LOCKER_CELLS = Array.from(
 );
 
 /* Past the lockers: a corkboard over a sideboard, then the desk. Both stand with their tops at y = 0. */
-export const BOARD = { x: 30.8, y: 5.35, w: 6.4, h: 3.5 };
-export const DESK_X = 43.5;
-/** Foot of the black desk lamp, and the bulb in its head. */
-export const DESK_LAMP = new THREE.Vector3(DESK_X + 5.75, 0, -0.5);
-export const DESK_LAMP_BULB = DESK_LAMP.clone().add(new THREE.Vector3(-1.2, 3.65, 0.45));
-/** Middle of the glass lamp on the top shelf, and of the light strip behind the monitor. */
-export const SHELF_LAMP = new THREE.Vector3(DESK_X + 0.55, 8.55, WALL_Z + 0.9);
+export const BOARD = { x: 32, y: 6, w: 8.6, h: 5 };
+export const DESK_X = 46.6;
+/** Half the width of the desk, which ends just before the end wall. */
+export const DESK_HALF = 7.8;
+/** Foot of the chrome desk lamp, and the bulb in its head. */
+export const DESK_LAMP = new THREE.Vector3(DESK_X - 6.2, 0, -0.7);
+export const DESK_LAMP_BULB = DESK_LAMP.clone().add(new THREE.Vector3(1.35, 3.35, 0.75));
+/** Light strip behind the monitor, and the small light under the wall shelves. */
 export const BACKLIGHT = new THREE.Vector3(DESK_X, 3.3, WALL_Z + 0.85);
+export const SHELF_LIGHT = new THREE.Vector3(DESK_X + 4.4, 7.3, WALL_Z + 1);
+/** Orange wall lamp beside the corkboard, and the leaded glass lamp on the sideboard. */
+export const WALL_LAMP = new THREE.Vector3(BOARD.x + 5.6, 7.3, WALL_Z + 1.1);
+export const TIFFANY = new THREE.Vector3(BOARD.x - 3.3, 0, -0.9);
 /** Rail of spotlights in front of the corkboard. */
-export const TRACK = { y: 10.6, z: 4 };
+export const TRACK = { y: 11.6, z: 4 };
+
+/** Where a cord leaves a plug in the upper or lower socket of an outlet at (x, y) on the wall. */
+export const plugAt = (x: number, y: number, lower = false): [number, number, number] => [x, y + (lower ? -0.37 : 0.17), WALL_Z + 0.36];

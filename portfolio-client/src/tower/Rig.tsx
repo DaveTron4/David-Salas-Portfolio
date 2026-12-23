@@ -17,10 +17,18 @@ import {
   WALL_Z,
 } from "./layout";
 
-/** Part of the canvas the side panel covers, in pixels. */
+/** Parts of the canvas the page covers, in pixels. */
 export interface Inset {
   right: number;
   bottom: number;
+  /** Height of the bar of links. */
+  top: number;
+}
+
+/** Sections a jump runs between. */
+export interface Flight {
+  from: number;
+  to: number;
 }
 
 const HALF_FOV = 12;
@@ -35,6 +43,7 @@ interface Shot {
 /** Moves the camera as the page scrolls: down from the name to the station, across to the lockers and the corkboard, then down to the desk. */
 export default function Rig({
   progress,
+  flight,
   inset,
   stacked,
   openJob,
@@ -42,6 +51,7 @@ export default function Rig({
 }: {
   /** 0 at the name, 1 at the tower, 2 at the lockers, 3 at the corkboard, 4 at the desk. */
   progress: RefObject<number>;
+  flight: RefObject<Flight | null>;
   inset: Inset;
   stacked: boolean;
   /** Locker to move in on. */
@@ -52,43 +62,30 @@ export default function Rig({
   const { width, height } = size;
 
   const { shots, closeUps } = useMemo(() => {
-    const introAspect = width / height;
-    const introHeight = Math.max((stacked ? 4.3 : 10) / introAspect, stacked ? 8.2 : 6.5);
-    // The name stands just above the intro card, with the lamps hanging in the space over it.
-    const below = THREE.MathUtils.clamp((stacked ? 385 : 350) / height, 0.36, 0.49);
-    const introTarget = new THREE.Vector3(0, NAME_Y - 0.2 + (0.5 - below) * introHeight, WALL_Z);
-    // Slightly to the side and below, so the thickness of the letters shows.
-    const introCamera = introTarget.clone().add(new THREE.Vector3(1.3, -0.7, introHeight / (2 * HALF)));
-
+    const aspect = (width - inset.right) / (height - inset.bottom - inset.top);
     // Back up until the given area fits in the part of the screen beside the panel.
-    const aspect = (width - inset.right) / (height - inset.bottom);
     const facing = (center: THREE.Vector3, w: number, h: number, offset: [number, number]): Shot => ({
       target: center,
-      position: center
-        .clone()
-        .add(new THREE.Vector3(offset[0], offset[1], Math.max(h, w / aspect) / (2 * HALF))),
+      position: center.clone().add(new THREE.Vector3(offset[0], offset[1], Math.max(h, w / aspect) / (2 * HALF))),
     });
+    const phone = inset.bottom > 0;
+
+    // The name and its lamps fill the top; below them the wall stays free for the text.
+    const introAspect = width / (height - inset.top);
+    const introHeight = stacked ? Math.max(4.9 / introAspect, 9.4) : Math.max(14.8 / introAspect, 9.8);
+    const introTarget = new THREE.Vector3(0, NAME_Y + 3.3 - introHeight / 2, WALL_Z);
+    const intro = { target: introTarget, position: introTarget.clone().add(new THREE.Vector3(0, -0.5, introHeight / (2 * HALF))) };
+
     // On phones only the tower and player fit; the rest of the station passes by on the way.
-    const station = inset.bottom
-      ? facing(new THREE.Vector3(0, 1.3, 0), 5.9, 5.4, [0, 2])
-      : facing(new THREE.Vector3(0, 1.05, 0), 9.2, 7.5, [0, 2.4]);
+    const station = phone ? facing(new THREE.Vector3(0, 1.3, 0), 5.9, 5.4, [0, 2]) : facing(new THREE.Vector3(-0.5, 1.1, 0), 10.6, 8.4, [0, 2.4]);
     const bankWidth = LOCKER_COLUMNS * LOCKER_W;
-    const lockers = facing(
-      new THREE.Vector3(LOCKERS_X + bankWidth / 2 + (inset.bottom ? 0 : 0.4), 0.75, LOCKER_FRONT),
-      bankWidth + (inset.bottom ? 1.6 : 3),
-      16.4,
-      [-9, 1.5],
-    );
-    const about = facing(new THREE.Vector3(BOARD.x, BOARD.y - (inset.bottom ? 0.75 : 0.45), WALL_Z), BOARD.w + 0.7, inset.bottom ? 4.4 : 5.6, [-1.8, -0.6]);
-    const contact = inset.bottom
-      ? facing(new THREE.Vector3(DESK_X, 3.3, 0), 10.4, 9.6, [1, 5.2])
-      : facing(new THREE.Vector3(DESK_X, 3.25, 0), 14.8, 14, [1.5, 6.2]);
+    const lockers = facing(new THREE.Vector3(LOCKERS_X + bankWidth / 2 + 0.2, phone ? -0.4 : 0.3, LOCKER_FRONT), bankWidth + (phone ? 0.8 : 1.6), phone ? 13.2 : 14.8, [-4.5, 1.2]);
+    const about = facing(new THREE.Vector3(BOARD.x, BOARD.y - (phone ? 0 : 0.6), WALL_Z), BOARD.w + (phone ? 0.7 : 4.6), phone ? 5.4 : 8, [-1.4, -0.4]);
+    const contact = phone ? facing(new THREE.Vector3(DESK_X, 3.6, 0), 11.4, 9.6, [0.4, 3.4]) : facing(new THREE.Vector3(DESK_X + 0.2, 3.7, 0), 17, 13, [-0.8, 4]);
     return {
-      shots: [{ position: introCamera, target: introTarget }, station, lockers, about, contact],
-      // Off to the left a little, to keep the swung-open door in view.
-      closeUps: LOCKER_CELLS.map((cell) =>
-        facing(cell.clone().add(new THREE.Vector3(-0.5, 0.2, 0)), 4.4, 5.3, [1.6, 0.8]),
-      ),
+      shots: [intro, station, lockers, about, contact],
+      // Off to the left, where the notes on the open door are.
+      closeUps: LOCKER_CELLS.map((cell) => facing(cell.clone().add(new THREE.Vector3(-1.4, 0, 0.4)), 6.1, 6.7, [0.5, 0.4])),
     };
   }, [width, height, inset, stacked]);
 
@@ -111,14 +108,17 @@ export default function Rig({
       invalidate();
     }
 
-    const leg = Math.min(Math.floor(progress.current), shots.length - 2);
-    const p = smooth(progress.current - leg);
-    const [from, to] = [shots[leg], shots[leg + 1]];
+    const at = progress.current;
+    const direct = flight.current;
+    const leg = direct ? Math.min(direct.from, direct.to) : Math.min(Math.floor(at), shots.length - 2);
+    const end = direct ? Math.max(direct.from, direct.to) : leg + 1;
+    const p = smooth(THREE.MathUtils.clamp((at - leg) / (end - leg), 0, 1));
+    const [from, to] = [shots[leg], shots[end]];
     const cam = camera as THREE.PerspectiveCamera;
     cam.position.lerpVectors(from.position, to.position, p);
     target.lerpVectors(from.target, to.target, p);
     if (z.t > 0) {
-      const amount = smooth(z.t) * smooth(Math.max(0, 1 - Math.abs(progress.current - 2)));
+      const amount = smooth(z.t) * smooth(Math.max(0, 1 - Math.abs(at - 2)));
       const travel = smooth(z.travel);
       const [a, b] = [closeUps[z.from], closeUps[z.to]];
       cam.position.lerp(near.lerpVectors(a.position, b.position, travel), amount);
@@ -127,7 +127,7 @@ export default function Rig({
     cam.lookAt(target);
     // Center the picture in the area the panel leaves free.
     const covered = leg === 0 ? p : 1;
-    cam.setViewOffset(width - inset.right * covered, height - inset.bottom * covered, 0, 0, width, height);
+    cam.setViewOffset(width - inset.right * covered, height - inset.bottom * covered - inset.top, 0, -inset.top, width, height);
     cam.updateMatrixWorld();
   });
 
