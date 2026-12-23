@@ -30,7 +30,6 @@ From [Poly Haven](https://polyhaven.com), CC0, resized:
 - `plants.glb`: Potted Plant 02, Potted Plant 04, Pachira Aquatica 01, Anthurium Botany 01, Calathea Orbifolia 01 and Fern 02
 - `leaf.webp`: a leaf cut out of one of those plants
 - `props.glb`: Ceramic Vase 01
-- `foggy-woods.webp`: a view of the Misty Pines panorama
 
 From [@pmndrs/assets](https://github.com/pmndrs/assets) 1.7.0, CC0:
 
@@ -41,3 +40,5 @@ From [Freesound](https://freesound.org), CC0, by way of the npm package `com.mav
 
 - [48980](https://freesound.org/s/48980/) by Lunardrive (metal door), [406562](https://freesound.org/s/406562/) by Anthousai (metal hit) and [219499](https://freesound.org/s/219499/) by JarredGibb (creak)
 - [130153](https://freesound.org/s/130153/) by sribubba and [451933](https://freesound.org/s/451933/) by kyles (switches)
+
+Sent by David: `foggy-trees.webp`, the monitor's wallpaper, enlarged.

@@ -19,7 +19,7 @@ export default function ContactPanel() {
   return (
     <aside className="tower-panel contact-panel">
       <h2>Say hello</h2>
-      <p>Send me an email. I like talking about projects, music and manga.</p>
+      <p>Have a problem an app could solve, or an album I should hear? Send me an email.</p>
       <p className="contact-email">{EMAIL}</p>
       <div className="tower-actions">
         <a className="tower-primary" href={email.href}>

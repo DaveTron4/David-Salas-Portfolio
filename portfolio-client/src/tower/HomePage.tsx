@@ -372,8 +372,7 @@ export default function HomePage() {
         <h1 className={status === "failed" ? undefined : "visually-hidden"}>David Salas Carrascal</h1>
         <div className="intro-text">
           <p>
-            I'm a software engineer in Atlanta. I build full-stack web apps, and I'm into Y2K tech, industrial design and
-            heavy bands.
+            I'm a software engineer in Atlanta. I build full-stack web apps that make people's jobs easier.
           </p>
           <div className="tower-actions">
             <a className="tower-primary" href="#work">

@@ -103,7 +103,7 @@ async function build() {
       load("rosewood-color"),
       load("portrait"),
       load("leaf"),
-      load("foggy-woods"),
+      load("foggy-trees"),
       fonts,
       loadModels(),
       loadIcons(),
