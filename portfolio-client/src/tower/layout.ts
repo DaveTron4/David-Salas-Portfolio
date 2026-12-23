@@ -139,9 +139,9 @@ export const DESK_HALF = 7.8;
 /** Foot of the desk lamp, and the bulb in its head. */
 export const DESK_LAMP = new THREE.Vector3(DESK_X - 6.2, 0, -0.7);
 export const DESK_LAMP_BULB = DESK_LAMP.clone().add(new THREE.Vector3(1.35, 3.35, 0.75));
-/** Light strip behind the monitor, and the small light under the wall shelves. */
+/** Light strip behind the monitor, and the purple lights shining out of the computer. */
 export const BACKLIGHT = new THREE.Vector3(DESK_X, 3.3, WALL_Z + 0.85);
-export const SHELF_LIGHT = new THREE.Vector3(DESK_X + 4.4, 7.3, WALL_Z + 1);
+export const PC_LIGHT = new THREE.Vector3(DESK_X + 5, 2.5, 0.6);
 /** Orange wall lamp beside the corkboard. */
 export const WALL_LAMP = new THREE.Vector3(BOARD.x + 5.6, 7.3, WALL_Z + 1.1);
 /** Rail of spotlights in front of the corkboard. */

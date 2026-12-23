@@ -315,27 +315,6 @@ export function WallLamp({ position, reach }: { position: Position; reach: numbe
   );
 }
 
-const MINI = [...arc(0, 0, 0.5, 0.42, 0, Math.PI / 2, 16)] as const;
-
-/** Little enameled shade that hangs just under a shelf. Its light is in TravelingLights. */
-export function MiniLamp({ position, color }: { position: Position; color: string }) {
-  const shade = useLathe(MINI, 48);
-  return (
-    <group position={position}>
-      <mesh geometry={shade} castShadow>
-        <meshPhysicalMaterial color={color} roughness={0.3} clearcoat={0.8} side={THREE.DoubleSide} />
-      </mesh>
-      <mesh position-y={0.55} material={kit.polished}>
-        <cylinderGeometry args={[0.05, 0.05, 0.3, 16]} />
-      </mesh>
-      <mesh position-y={0.06}>
-        <sphereGeometry args={[0.2, 20, 16]} />
-        <meshBasicMaterial color={[4.4, 3, 1.4]} />
-      </mesh>
-    </group>
-  );
-}
-
 /** Ceiling rail with adjustable spotlights. Each head points at a spot in the room. */
 export function TrackLight({ from, to, heads }: { from: Position; to: Position; heads: { x: number; aim: Position }[] }) {
   const [, y, z] = from;

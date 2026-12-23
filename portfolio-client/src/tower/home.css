@@ -117,6 +117,19 @@ html.is-locked {
   border-left: 1px solid rgb(240 230 214 / 0.3);
 }
 
+.sound-switch {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-inline: -0.6rem;
+  cursor: pointer;
+}
+.sound-switch:hover {
+  color: var(--signal);
+}
+
 /* Placeholder until there is a proper loading animation */
 .loader {
   position: fixed;

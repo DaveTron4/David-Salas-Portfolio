@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useRef, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { BACKLIGHT, BOARD, CEILING_LAMPS, DESK_LAMP_BULB, DESK_X, LOCKERS_X, moved, NAME_Y, SHELF_LIGHT, shadowIn, smooth, TRACK, WALL_LAMP, WALL_Z, type Zone } from "./layout";
+import { BACKLIGHT, BOARD, CEILING_LAMPS, DESK_LAMP_BULB, DESK_X, LOCKERS_X, moved, NAME_Y, PC_LIGHT, shadowIn, smooth, TRACK, WALL_LAMP, WALL_Z, type Zone } from "./layout";
 import { flicker, time } from "./life";
 
 type Position = [number, number, number];
@@ -53,7 +53,7 @@ const BEAMS: { zone: Zone; handover: number; near: Beam; far: Beam }[] = [
 const FAR_BULBS: Bulb[] = [
   { at: BACKLIGHT, intensity: 46, color: "#ff5a2a" },
   { at: WALL_LAMP.clone().add(new THREE.Vector3(0, -0.35, 0)), intensity: 15, color: "#ff9a50" },
-  { at: SHELF_LIGHT, intensity: 9, color: "#ffc268" },
+  { at: PC_LIGHT, intensity: 13, color: "#8a35ff" },
 ];
 /** The neon name lights the wall and the room in front of it. */
 const NEON: Bulb = { at: new THREE.Vector3(0, NAME_Y - 0.2, 0.9), intensity: 26, color: "#ff2a16" };

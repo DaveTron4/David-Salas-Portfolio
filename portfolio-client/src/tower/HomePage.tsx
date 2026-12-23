@@ -9,6 +9,8 @@ import "./home.css";
 import { cds, type Cd } from "./cds";
 import { loadKit } from "./kit";
 import { findSong } from "./songs";
+import { sfx } from "./sfx";
+import { useSfx } from "./useSfx";
 import { useMusic, type MusicStatus } from "./useMusic";
 import AboutPanel from "./AboutPanel";
 import ContactPanel from "./ContactPanel";
@@ -264,14 +266,20 @@ export default function HomePage() {
   }, [loaded, music.status, start, toggle]);
 
   const controls = useMemo(
-    () => ({
-      play,
-      eject,
-      stop,
-      pause: toggle,
-      previous: () => load(neighbor(loaded, -1)),
-      next: () => load(neighbor(loaded, 1)),
-    }),
+    () => {
+      const button = (run: () => void) => () => {
+        sfx.button();
+        run();
+      };
+      return {
+        play: button(play),
+        eject: button(eject),
+        stop: button(stop),
+        pause: button(toggle),
+        previous: button(() => load(neighbor(loaded, -1))),
+        next: button(() => load(neighbor(loaded, 1))),
+      };
+    },
     [play, eject, stop, toggle, load, loaded],
   );
 
@@ -287,6 +295,8 @@ export default function HomePage() {
     tidied.current = section;
     if (section !== 1 && selected !== null) close();
   }, [section, selected, close]);
+
+  useSfx({ out, active, loaded, openJob }, section === 1, reducedMotion);
 
   const showJob = useCallback((i: number) => {
     goTo("experience");
@@ -425,7 +435,7 @@ export default function HomePage() {
                   <button
                     type="button"
                     className="tower-primary"
-                    onClick={play}
+                    onClick={controls.play}
                     disabled={music.status === "loading"}
                   >
                     {music.status === "playing" ? "Pause" : music.status === "error" ? "Try again" : "Play"}
@@ -435,7 +445,7 @@ export default function HomePage() {
                   </button>
                 </>
               )}
-              <button type="button" onClick={eject}>
+              <button type="button" onClick={controls.eject}>
                 Eject
               </button>
             </div>
@@ -470,7 +480,7 @@ export default function HomePage() {
             <span>{inPlayer.title}</span>
             <small>{inPlayer.track}</small>
           </p>
-          <button type="button" onClick={play} disabled={music.status === "loading"}>
+          <button type="button" onClick={controls.play} disabled={music.status === "loading"}>
             {music.status === "playing" ? "Pause" : "Play"}
           </button>
         </div>

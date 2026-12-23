@@ -1,22 +1,23 @@
 import { memo, useEffect, useMemo } from "react";
 import * as THREE from "three";
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { canvasTexture, noise } from "./art";
 import { Library } from "./Books";
 import Chair from "./Chair";
+import Computer from "./Computer";
 import { Cord, Outlet } from "./Cords";
 import Framed from "./Framed";
+import JarCritter from "./JarCritter";
 import Keyboard from "./Keyboard";
 import { kit } from "./kit";
-import { DeskLamp, MiniLamp } from "./Lamps";
-import { DESK_HALF, DESK_LAMP, DESK_LAMP_BULB, DESK_X, FLOOR_Y, plugAt, ROOM_RIGHT, SHELF_LIGHT } from "./layout";
+import { DeskLamp } from "./Lamps";
+import { DESK_HALF, DESK_LAMP, DESK_LAMP_BULB, DESK_X, FLOOR_Y, plugAt, ROOM_RIGHT } from "./layout";
 import { lineUp, type Placed } from "./library";
 import { time } from "./life";
 import { mergeBoxes, mergeRods, type Box } from "./merge";
 import Monitor from "./Monitor";
-import { Thing } from "./Objects";
 import Part from "./Part";
 import Potted from "./Plants";
+import PenHolders from "./PoolBall";
 import { LadderShelves } from "./Shelves";
 import Speaker from "./Speaker";
 
@@ -145,30 +146,6 @@ function Notebook({ position, turn }: { position: Position; turn: number }) {
   );
 }
 
-const PENS = [["#1b1c1f", -0.1, 0.05, 0.1], ["#c4502a", 0.08, -0.06, -0.12], ["#d9b765", 0.02, 0.1, 0.04], ["#22527a", -0.05, -0.1, -0.05], ["#e9e2d2", 0.12, 0.05, 0.16]] as const;
-
-function PenCup({ position }: { position: Position }) {
-  return (
-    <group position={position}>
-      <mesh position-y={0.38} castShadow receiveShadow material={kit.vinyl}>
-        <cylinderGeometry args={[0.27, 0.27, 0.76, 40, 1, true]} />
-      </mesh>
-      <mesh position-y={0.02} material={kit.blackPlastic}>
-        <cylinderGeometry args={[0.27, 0.27, 0.04, 40]} />
-      </mesh>
-      <mesh position-y={0.76} rotation-x={Math.PI / 2} material={kit.blackSteel}>
-        <torusGeometry args={[0.27, 0.018, 10, 48]} />
-      </mesh>
-      {PENS.map(([color, x, z, lean], i) => (
-        <mesh key={color} position={[x + lean * 0.6, 0.66 + i * 0.02, z]} rotation-z={-lean} castShadow>
-          <cylinderGeometry args={[0.032, 0.032, 1.25, 12]} />
-          <meshStandardMaterial color={color} roughness={0.45} />
-        </mesh>
-      ))}
-    </group>
-  );
-}
-
 const mugShape = [[0, 0.03], [0.36, 0.03], [0.38, 0], [0.42, 0.03], [0.43, 0.92], [0.405, 0.95], [0.38, 0.92], [0.37, 0.1], [0, 0.08]].map(([x, y]) => new THREE.Vector2(x, y));
 /** Its picture runs evenly from the foot to the lip. */
 const mugGeometry = () => {
@@ -203,18 +180,32 @@ const mugTexture = () =>
     }
   });
 
-/** Wisps rising from something hot. */
+/** Steam rising from something hot: soft noise that climbs, spreads and thins out. */
 const STEAM = {
   vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
   fragmentShader: `
     varying vec2 vUv;
     uniform float uTime;
+    float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    float noise(vec2 p) {
+      vec2 i = floor(p);
+      vec2 f = fract(p);
+      f = f * f * (3.0 - 2.0 * f);
+      return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+    }
+    float cloud(vec2 p) { return noise(p) * 0.55 + noise(p * 2.1 + 3.7) * 0.3 + noise(p * 4.3 + 9.1) * 0.15; }
     void main() {
       float y = vUv.y;
-      float x = vUv.x - 0.5 + (sin(y * 7.0 - uTime * 1.3) * 0.12 + sin(y * 13.0 - uTime * 2.1) * 0.05) * y;
-      float wisp = exp(-pow(abs(x) / (0.05 + y * 0.1), 2.0)) + 0.6 * exp(-pow(abs(x + 0.14 * y - 0.05) / (0.04 + y * 0.08), 2.0));
-      float fade = smoothstep(0.0, 0.18, y) * pow(1.0 - y, 1.6);
-      gl_FragColor = vec4(vec3(1.0, 0.9, 0.78), wisp * fade * 0.16);
+      float t = uTime;
+      // The whole column leans and curls more the higher it gets
+      float drift = (cloud(vec2(y * 1.6 - t * 0.55, t * 0.12)) - 0.5) * 0.95 * y;
+      float x = vUv.x - 0.5 + drift;
+      float width = 0.12 + y * 0.17;
+      float column = exp(-pow(x / width, 2.0) * 2.2);
+      float wisps = cloud(vec2(x * 7.0 + sin(y * 5.0 - t * 1.4) * 0.35, y * 3.4 - t * 0.95));
+      wisps = smoothstep(0.36, 0.74, wisps);
+      float fade = smoothstep(0.0, 0.14, y) * pow(1.0 - y, 1.3);
+      gl_FragColor = vec4(vec3(1.0, 0.92, 0.82), column * wisps * fade * 0.5);
     }`,
 };
 
@@ -223,7 +214,9 @@ function Coffee({ position }: { position: Position }) {
   const flowers = useTexture(mugTexture);
   const body = useMemo(mugGeometry, []);
   useEffect(() => () => body.dispose(), [body]);
-  const uniforms = useMemo(() => ({ uTime: time }), []);
+  // Handed over whole: as a tag, the material would copy the clock and never see it move
+  const steam = useMemo(() => new THREE.ShaderMaterial({ ...STEAM, uniforms: { uTime: time }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), []);
+  useEffect(() => () => steam.dispose(), [steam]);
   return (
     <group position={position} rotation-y={-0.5}>
       <mesh position-y={0.025} castShadow receiveShadow>
@@ -242,9 +235,8 @@ function Coffee({ position }: { position: Position }) {
           <circleGeometry args={[0.375, 40]} />
           <meshPhysicalMaterial color="#1c0d06" roughness={0.1} />
         </mesh>
-        <mesh position-y={1.75} rotation-y={0.5} renderOrder={3}>
-          <planeGeometry args={[1, 1.9]} />
-          <shaderMaterial {...STEAM} uniforms={uniforms} transparent depthWrite={false} />
+        <mesh position-y={1.9} rotation-y={0.5} material={steam} renderOrder={3}>
+          <planeGeometry args={[1.3, 2.2]} />
         </mesh>
       </group>
     </group>
@@ -307,53 +299,6 @@ function Headphones({ position, turn }: { position: Position; turn: number }) {
   );
 }
 
-const PC: [number, number, number] = [2.15, 4.5, 4.3];
-
-/** PC tower: walnut strips over a mesh front, glass on the side facing the chair. */
-function Computer({ position }: { position: Position }) {
-  const { slats, steel, rings } = useMemo(() => {
-    const [w, h, d] = PC;
-    const count = 11;
-    const step = (w - 0.3) / count;
-    return {
-      slats: mergeBoxes(Array.from({ length: count }, (_, i): Box => ({ size: [step * 0.62, h - 0.62, 0.14], at: [-w / 2 + 0.15 + (i + 0.5) * step, h / 2 + 0.05, d / 2 + 0.05], bevel: 0.025 }))),
-      steel: mergeBoxes([
-        ...[-1, 1].flatMap((x) => [-1, 1].map((z): Box => ({ size: [0.3, 0.14, 0.5], at: [x * 0.8, 0.07, z * 1.65], bevel: 0.03 }))),
-        { size: [w, 0.12, d], at: [0, 0.2, 0], bevel: 0.03 },
-        { size: [w, 0.12, d], at: [0, h - 0.06, 0], bevel: 0.03 },
-        { size: [w, h - 0.2, 0.1], at: [0, h / 2 + 0.05, d / 2 - 0.08], bevel: 0.03 },
-        { size: [w, h - 0.2, 0.1], at: [0, h / 2 + 0.05, -d / 2 + 0.05], bevel: 0.03 },
-        { size: [0.06, h - 0.2, d], at: [w / 2 - 0.03, h / 2 + 0.05, 0], bevel: 0.01 },
-        // Board, graphics card and power supply behind the glass
-        { size: [0.08, h - 0.6, d - 0.5], at: [w / 2 - 0.25, h / 2 + 0.1, -0.1], bevel: 0.01 },
-        { size: [1.2, 0.42, 2.7], at: [0.2, 1.75, -0.55], bevel: 0.05 },
-        { size: [w - 0.1, 0.85, d - 0.3], at: [0, 0.7, 0], bevel: 0.02 },
-      ]),
-      rings: mergeGeometries([[2.95, -0.75, 0.42], [2.2, 1.5, 0.5], [3.4, 1.5, 0.5]].map(([y, z, r]) => new THREE.TorusGeometry(r, 0.035, 10, 48).rotateY(Math.PI / 2).translate(y === 2.95 ? 0.35 : -0.2, y, z))),
-    };
-  }, []);
-  useEffect(() => () => [slats, steel, rings].forEach((g) => g.dispose()), [slats, steel, rings]);
-  return (
-    <group position={position}>
-      <mesh geometry={steel} material={kit.blackSteel} castShadow receiveShadow />
-      <mesh geometry={slats} material={kit.slatWood} castShadow receiveShadow />
-      <mesh geometry={rings}>
-        <meshBasicMaterial color={[2.2, 0.85, 0.28]} />
-      </mesh>
-      <mesh position={[-PC[0] / 2 - 0.005, PC[1] / 2 + 0.05, 0]} rotation-y={-Math.PI / 2} material={kit.glass}>
-        <planeGeometry args={[PC[2] - 0.05, PC[1] - 0.3]} />
-      </mesh>
-      {/* Power button and ports along the top edge */}
-      <mesh position={[0.72, PC[1] + 0.005, PC[2] / 2 - 0.3]} material={kit.brass}>
-        <cylinderGeometry args={[0.09, 0.09, 0.03, 32]} />
-      </mesh>
-      {[0.42, 0.18].map((x) => (
-        <Part key={x} size={[0.15, 0.012, 0.07]} bevel={0.003} position={[x, PC[1] + 0.003, PC[2] / 2 - 0.3]} material={kit.interior} />
-      ))}
-    </group>
-  );
-}
-
 /* Shelves over the desk */
 const LADDERS = [-7.3, -3.1, 1.3, 5.7];
 const [LOW, HIGH] = [6.15, 8.95];
@@ -385,12 +330,12 @@ function Desk() {
       <Speaker position={[4.2, RISER_Y, -1.35]} turn={-0.16} scale={1.12} />
       {/* Closed laptop under the riser */}
       <Part size={[2.7, 0.1, 1.4]} bevel={0.03} position={[-3.4, 0.05, -1.2]} material={kit.casingDark} />
-      <Computer position={[6.45, 0, 0]} />
+      <Computer position={[6.44, 0, 0]} turn={0.12} />
 
       <Input />
       <Notebook position={[-5.35, 0, 1.95]} turn={0.16} />
-      <PenCup position={[-3.35, 0, 0.2]} />
-      <Coffee position={[-3.55, 0, 1.75]} />
+      <PenHolders position={[-5.12, 0, 0.35]} />
+      <Coffee position={[-3.35, 0, 1.85]} />
       <Headphones position={[4.35, 0, 1.35]} turn={-0.35} />
       <DeskLamp position={[DESK_LAMP.x - DESK_X, 0, DESK_LAMP.z]} head={DESK_LAMP_BULB.clone().sub(DESK_LAMP).toArray()} />
       <Potted pot={{ kind: "bowl", color: "#e8dcc0", second: "#e8dcc0" }} r={0.42} grow={{ model: "haworthia", size: 0.95 }} position={[3.15, 0, 0.35]} />
@@ -402,8 +347,7 @@ function Desk() {
         <Potted pot={{ kind: "dino", color: "#7fa84f", second: "#161411" }} r={0.66} grow={{ model: "calatheasmall", size: 0.42, turn: 1 }} position={[-1.95, 7.45, 1]} rotation-y={0.25} />
         <Framed art="desk1" position={[0.3, 7.45 + 1.02, 0.5]} height={1.6} tilt={0.12} />
         <Potted pot={{ kind: "goblet", color: "#7a1f3b" }} r={0.62} grow={{ model: "fern", size: 0.27, turn: 1 }} position={[2.4, HIGH, 1]} />
-        <Thing model="jar" position={[4.75, LOW, 0.9]} scale={0.55} />
-        <MiniLamp position={[SHELF_LIGHT.x - DESK_X - 0.4, HIGH - 0.88, 1.05]} color="#d2456b" />
+        <JarCritter position={[4.45, LOW, 0.95]} />
       </LadderShelves>
 
       <Cord points={[[DESK_LAMP.x - DESK_X, 0.05, DESK_LAMP.z - 0.75], [DESK_LAMP.x - DESK_X + 0.2, 0.04, -2.1], [DESK_LAMP.x - DESK_X + 0.4, -0.5, -2.32], [-4.6, -3.2, -2.3], plugAt(SOCKET[0] - DESK_X, SOCKET[1])]} />

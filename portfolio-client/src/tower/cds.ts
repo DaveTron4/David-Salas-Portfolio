@@ -72,12 +72,8 @@ const music = (
   appleId,
 });
 
-/** Top to bottom. Projects carry the color; music stays neutral around them. */
+/** Top to bottom in the tower, and in the lists beside it: projects, which carry the color, then music. */
 export const cds: Cd[] = [
-  music("Korn", ["#17171a", "#e9e7e2", "#8a8a8c"], "scan", "Twisted Transistor", 1594715385),
-  music("Deftones", ["#d8d5ce", "#1b1b1d", "#8f8b84"], "rings", "Be Quiet and Drive (Far Away)", 1099843334),
-  music("Loathe", ["#3a3e43", "#e4e6e8", "#7d848b"], "halftone", "Two-Way Mirror", 1487438771),
-  music("Tame Impala", ["#ebe9e4", "#1b1b1d", "#a9a59d"], "rings", "The Less I Know the Better", 1440838488),
   project("1", "ATARLINE", ["#d9481c", "#fff7ef", "#17171a"], "letter"),
   {
     kind: "project",
@@ -96,6 +92,10 @@ export const cds: Cd[] = [
   project("4", "ROOM TO GROW", ["#256b45", "#f3f7f2", "#9ed0a9"], "rings"),
   project("3", "CHECKINAPP", ["#f1efea", "#17171a", "#d9481c"], "grid"),
   project("5", "AR STROKE REHAB", ["#b3122a", "#fff3f1", "#3d0710"], "halftone"),
+  music("Korn", ["#17171a", "#e9e7e2", "#8a8a8c"], "scan", "Twisted Transistor", 1594715385),
+  music("Deftones", ["#d8d5ce", "#1b1b1d", "#8f8b84"], "rings", "Be Quiet and Drive (Far Away)", 1099843334),
+  music("Loathe", ["#3a3e43", "#e4e6e8", "#7d848b"], "halftone", "Two-Way Mirror", 1487438771),
+  music("Tame Impala", ["#ebe9e4", "#1b1b1d", "#a9a59d"], "rings", "The Less I Know the Better", 1440838488),
   music("Sleep Token", ["#0f0f11", "#d6d2c8", "#55524b"], "letter", "The Summoning", 1669568232),
   music("The Smiths", ["#8a918d", "#121414", "#3f4542"], "halftone", "There Is a Light That Never Goes Out", 800157892),
   music("Sports", ["#efede8", "#1b1b1d", "#9a968e"], "bars", "You Are the Right One", 1530670132),

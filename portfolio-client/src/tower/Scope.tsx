@@ -120,10 +120,12 @@ export default function Scope({ position, turn = 0, playing }: { position: [numb
   }, []);
   useEffect(() => () => [panel, dark, metal, knobs, ...leads].forEach((p) => p.dispose()), [panel, dark, metal, knobs, leads]);
 
-  const uniforms = useMemo(() => ({ uTime: time, uLoud: { value: 0 }, uReal: { value: 0 }, uTraces: { value: traces } }), []);
-  const screen = useRef<THREE.ShaderMaterial>(null!);
+  // Handed over whole: as a tag, the material would copy the clock and never see it move
+  const phosphor = useMemo(() => new THREE.ShaderMaterial({ ...TRACE, uniforms: { uTime: time, uLoud: { value: 0 }, uReal: { value: 0 }, uTraces: { value: traces } } }), []);
+  useEffect(() => () => phosphor.dispose(), [phosphor]);
+  const screen = useRef<THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>>(null!);
   useFrame(() => {
-    const { uLoud, uReal } = screen.current.uniforms;
+    const { uLoud, uReal } = screen.current.material.uniforms;
     uLoud.value += ((playing ? 1 : 0) - uLoud.value) * 0.12;
     uReal.value += ((playing && readTraces() ? 1 : 0) - uReal.value) * 0.2;
   });
@@ -150,9 +152,8 @@ export default function Scope({ position, turn = 0, playing }: { position: [numb
           <meshStandardMaterial color={i ? "#1b1b1b" : "#b52a20"} roughness={0.5} />
         </mesh>
       ))}
-      <mesh position={[SCREEN_X, H / 2 + 0.2, D / 2 + 0.114]}>
+      <mesh position={[SCREEN_X, H / 2 + 0.2, D / 2 + 0.114]} ref={screen} material={phosphor}>
         <planeGeometry args={SCREEN} />
-        <shaderMaterial ref={screen} {...TRACE} uniforms={uniforms} />
       </mesh>
       {/* Curved glass in front */}
       <mesh position={[SCREEN_X, H / 2 + 0.2, D / 2 + 0.118]} material={kit.glass}>

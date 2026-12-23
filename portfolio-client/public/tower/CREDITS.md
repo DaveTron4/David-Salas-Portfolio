@@ -9,6 +9,7 @@ Most files here are free to use without credit. The exceptions come first.
 - `books/covers.webp`: book and manga covers, from Apple Books. Each belongs to its publisher.
 - `rei.webp`: cut out of a product photo David sent, of a licensed plush of Rei Ayanami from *Evangelion*, which belongs to khara.
 - The lamp in `TotoroLamp.tsx` is modeled after a photo of one. Totoro belongs to Studio Ghibli.
+- The pen holders in `PoolBall.tsx` are modeled after a photo of two real ones. The creature in `JarCritter.tsx` is original.
 - `icons.json`: logos belong to their companies. The drawings are from [Iconify](https://iconify.design) sets under CC0.
 
 ## Public domain and CC0
@@ -28,7 +29,7 @@ From [Poly Haven](https://polyhaven.com), CC0, resized:
 - `rosewood-color.webp`: [Rosewood Veneer 1](https://polyhaven.com/a/rosewood_veneer1)
 - `plants.glb`: Potted Plant 02, Potted Plant 04, Pachira Aquatica 01, Anthurium Botany 01, Calathea Orbifolia 01 and Fern 02
 - `leaf.webp`: a leaf cut out of one of those plants
-- `props.glb`: Ceramic Vase 01 and Ceramic Vase 02
+- `props.glb`: Ceramic Vase 01
 - `foggy-woods.webp`: a view of the Misty Pines panorama
 
 From [@pmndrs/assets](https://github.com/pmndrs/assets) 1.7.0, CC0:

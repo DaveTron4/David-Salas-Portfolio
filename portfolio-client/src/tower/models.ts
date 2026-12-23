@@ -7,7 +7,7 @@ import { time } from "./life";
 
 export type PlantModel =
   | "alocasia" | "haworthia" | "moneytree" | "moneysmall" | "birdleaf" | "anthurium" | "calathea" | "calatheasmall" | "fern";
-export type PropModel = "bottlevase" | "jar";
+export type PropModel = "bottlevase";
 
 export interface Piece {
   name: string;
