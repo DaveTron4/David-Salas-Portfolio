@@ -5,7 +5,7 @@ import type { Flight } from "./Rig";
 import { FIXED_PANEL } from "./view";
 
 /* Scrolling runs through a section's panel first, then moves the room on to the next section.
-   The room never rests between two sections.
+   The room never rests between two sections, and nothing interrupts it on the way to one.
    On phones and tablets the page itself can't be scrolled by hand: the panel stays put, and each swipe moves the room one section. */
 
 /** Section ids from top to bottom. */
@@ -18,6 +18,10 @@ const GESTURE_GAP = 180;
 /** Wheel travel that moves on to the next section, and what it takes to move on within a gesture that already did something. */
 const NUDGE = 20;
 const PUSH = 420;
+/** Input this soon after arriving was still meant for the move. */
+const GRACE_MS = 150;
+/** After arriving, how long a wheel that never stopped turning is still ignored. */
+const REST_MS = 450;
 /** Pixels a finger travels before it counts as a swipe. */
 const SLOP = 6;
 /** Share of the screen a finger crosses to move the room a whole section. */
@@ -90,7 +94,7 @@ export function useScroller({
   reducedMotion: boolean;
   onSection: (i: number) => void;
 }) {
-  const state = useRef({ frame: 0, moving: false, glide: null as number | null, touching: false, idle: 0, direction: 1, at: 0, offset: 0, lastWheel: 0, lastSize: 0, pushed: 0, spent: false, arrived: false });
+  const state = useRef({ frame: 0, moving: false, glide: null as number | null, touching: false, idle: 0, direction: 1, at: 0, offset: 0, lastWheel: 0, lastSize: 0, pushed: 0, spent: false, arrived: false, landed: -Infinity, next: null as number | null });
 
   const read = useCallback(() => {
     const s = state.current;
@@ -122,10 +126,15 @@ export function useScroller({
     [read],
   );
 
-  /** Moves to a section, by default to its beginning. */
+  const again = useRef<(to: number) => void>(() => {});
+  /** Moves to a section, by default to its beginning. While the room is moving, it goes there after arriving. */
   const go = useCallback(
     (to: number, atEnd = false) => {
       const s = state.current;
+      if (s.moving) {
+        s.next = to;
+        return;
+      }
       cancelAnimationFrame(s.frame);
       window.clearTimeout(s.idle);
       s.glide = null;
@@ -134,7 +143,6 @@ export function useScroller({
       const p = place(from);
       flight.current = null;
       if (reducedMotion || Math.abs(aim() - from) < 2 || p === to) {
-        s.moving = false;
         return jump(aim());
       }
       const near = Math.round(p);
@@ -152,13 +160,21 @@ export function useScroller({
           return;
         }
         s.moving = false;
+        s.landed = performance.now();
         flight.current = null;
         read();
+        const { next } = s;
+        s.next = null;
+        if (next !== null && next !== to) again.current(next);
       };
       s.frame = requestAnimationFrame(step);
     },
     [flight, jump, read, reducedMotion],
   );
+
+  useEffect(() => {
+    again.current = go;
+  }, [go]);
 
   /** Scrolls the current panel, or moves on once it has nothing left. Returns whether there was somewhere to go. */
   const scrollBy = useCallback(
@@ -196,9 +212,12 @@ export function useScroller({
 
   useEffect(() => {
     const s = state.current;
+    /** By when it happened, since a busy page gets to input late. */
+    const duringMove = (e: Event) => s.moving || e.timeStamp < s.landed + GRACE_MS;
     const wheel = (e: WheelEvent) => {
-      if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
-      if (scrollsItself(e.target, e.deltaY)) return;
+      if (e.ctrlKey) return;
+      const early = duringMove(e);
+      if (!early && (Math.abs(e.deltaX) > Math.abs(e.deltaY) || scrollsItself(e.target, e.deltaY))) return;
       e.preventDefault();
       // When it happened, not when a busy page got to it
       const now = e.timeStamp;
@@ -212,13 +231,13 @@ export function useScroller({
       const fading = size < s.lastSize * 0.98 || (size < 12 && size <= s.lastSize);
       s.lastWheel = now;
       s.lastSize = size;
-      if (locked || s.moving) {
+      if (locked || early) {
         s.pushed = 0;
         s.spent = s.arrived = true;
         return;
       }
       // What is left of the push that brought us here shouldn't scroll the panel too
-      if (s.arrived && fading) return;
+      if (s.arrived && (fading || now - s.landed < REST_MS)) return;
       s.arrived = false;
       if (scrollBy(delta)) {
         s.pushed = 0;
@@ -237,9 +256,10 @@ export function useScroller({
       if (!screens || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || locked) return;
       if (e.key === " " && e.target instanceof Element && e.target.closest("a, button, input")) return;
       const amount = e.key === " " && e.shiftKey ? -screens : screens;
-      if (scrollsItself(e.target, amount)) return;
+      const early = duringMove(e);
+      if (!early && scrollsItself(e.target, amount)) return;
       e.preventDefault();
-      if (s.moving) return;
+      if (early) return;
       if (!Number.isFinite(amount)) return go(amount > 0 ? SECTIONS.length - 1 : 0);
       if (scrollBy(amount * window.innerHeight)) return;
       const i = Math.round(place(window.scrollY)) + Math.sign(amount);
@@ -265,10 +285,12 @@ export function useScroller({
       // A second finger is a pinch
       if (e.touches.length > 1) return swipeEnd();
       const { clientX: x, clientY: y } = e.touches[0];
-      swipe = { x, y, target: e.target, from: 0, low: 0, high: 0, lastY: y, lastTime: e.timeStamp, speed: 0 };
+      swipe = { x, y, target: e.target, from: 0, low: 0, high: 0, lastY: y, lastTime: e.timeStamp, speed: 0, does: duringMove(e) ? "still" : undefined };
     };
     const swipeMove = (e: TouchEvent) => {
-      if (!swipe || !fixed.matches) return;
+      // A swipe during a move does nothing, even if it lasts longer than the move
+      if (swipe && swipe.does !== "room" && s.moving) swipe.does = "still";
+      if (!swipe || (!fixed.matches && swipe.does !== "still")) return;
       const { clientX: x, clientY: y } = e.touches[0];
       if (!swipe.does) {
         const [across, down] = [swipe.x - x, swipe.y - y];
@@ -277,8 +299,6 @@ export function useScroller({
         const nowhere = down > 0 ? p >= SECTIONS.length - 1 : p <= 0;
         swipe.does = Math.abs(across) > Math.abs(down) || scrollsItself(swipe.target, down) ? "other" : locked || flight.current ? "still" : nowhere ? "other" : "room";
         if (swipe.does === "room") {
-          cancelAnimationFrame(s.frame);
-          s.moving = false;
           s.glide = null;
           s.touching = true;
           swipe.from = window.scrollY;
@@ -310,15 +330,15 @@ export function useScroller({
       go(enough ? (forward ? Math.ceil(p) : Math.floor(p)) : Math.round(start));
     };
     const touchStart = (e: TouchEvent) => {
-      if (fixed.matches) return swipeStart(e);
+      swipeStart(e);
+      if (fixed.matches || s.moving) return;
       s.touching = true;
       cancelAnimationFrame(s.frame);
-      s.moving = false;
       s.glide = null;
-      flight.current = null;
     };
     const touchEnd = (e: TouchEvent) => {
-      if (fixed.matches) return swipeEnd(e);
+      swipeEnd(e);
+      if (fixed.matches) return;
       s.touching = e.touches.length > 0;
       window.clearTimeout(s.idle);
       s.idle = window.setTimeout(settle, 130);
