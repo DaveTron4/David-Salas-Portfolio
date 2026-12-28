@@ -102,7 +102,7 @@ export default function HomePage() {
   const [section, setSection] = useState(0);
   const [openJob, setOpenJob] = useState<number | null>(null);
   const { stacked, inset } = useLayout();
-  const locked = openJob !== null || status === "loading" || status === "built";
+  const locked = openJob !== null || selected !== null || status === "loading" || status === "built";
   const go = useScroller({ progress, flight, locked, reducedMotion, onSection: setSection });
   const goTo = useCallback((id: SectionId) => go(SECTIONS.indexOf(id)), [go]);
 
@@ -138,7 +138,7 @@ export default function HomePage() {
     if (selected !== null) heading.current?.focus({ preventScroll: true });
   }, [selected]);
 
-  // The page holds still under the loading screen and while a locker is open
+  // The page holds still under the loading screen and while a locker or a CD is open
   useEffect(() => {
     document.documentElement.classList.toggle("is-locked", locked);
     return () => document.documentElement.classList.remove("is-locked");
@@ -300,7 +300,7 @@ export default function HomePage() {
     const id = SECTIONS.find((name) => hash === `#${name}`);
     if (!id) return;
     e.preventDefault();
-    setOpenJob(null);
+    back();
     history.replaceState(history.state, "", id === "top" ? window.location.pathname : hash);
     goTo(id);
     document.getElementById(id)!.focus({ preventScroll: true });
@@ -376,7 +376,7 @@ export default function HomePage() {
       </section>
 
       <section className={section === 1 ? "work is-current" : "work"} id="work" tabIndex={-1} aria-label="Projects and music">
-      <aside className="tower-panel" ref={discPanel}>
+      <aside className={cd ? "tower-panel is-open" : "tower-panel"} ref={discPanel}>
         {cd && selected !== null ? (
           <Details
             cd={cd}

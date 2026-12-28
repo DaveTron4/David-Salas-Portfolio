@@ -310,7 +310,7 @@ html.is-locked {
 .contact-end a:hover {
   color: var(--signal);
 }
-.experience-panel.is-open {
+.tower-panel.is-open {
   height: 100dvh;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -404,7 +404,7 @@ html.is-locked {
   }
   .panel-sheet,
   .tower-panel,
-  .experience-panel.is-open {
+  .tower-panel.is-open {
     position: fixed;
     inset: 0 0 0 auto;
     width: 23rem;
@@ -475,7 +475,7 @@ html.is-locked {
 @media (max-width: 860px) and (max-aspect-ratio: 13 / 10) {
   .panel-sheet,
   .tower-panel,
-  .experience-panel.is-open {
+  .tower-panel.is-open {
     inset: auto 0 0;
     width: auto;
     height: 48dvh;
