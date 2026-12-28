@@ -6,6 +6,13 @@ html {
   scrollbar-gutter: stable;
   scrollbar-color: #6b5843 #17110d;
 }
+/* The panel stays put here, and swipes move the room. See useScroller.ts. */
+@media (max-width: 860px), (pointer: coarse) {
+  html {
+    overflow: hidden;
+    scrollbar-gutter: auto;
+  }
+}
 /* Behind the page while it loads. The rest of the look is in tower/home.css. */
 body {
   background: #150e09;

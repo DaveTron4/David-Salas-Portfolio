@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from "react";
 import { invalidate } from "@react-three/fiber";
+import { smooth } from "./layout";
 import type { Flight } from "./Rig";
+import { FIXED_PANEL } from "./view";
 
 /* Scrolling runs through a section's panel first, then moves the room on to the next section.
-   The room never rests between two sections. */
+   The room never rests between two sections.
+   On phones and tablets the page itself can't be scrolled by hand: the panel stays put, and each swipe moves the room one section. */
 
 /** Section ids from top to bottom. */
 export const SECTIONS = ["top", "work", "experience", "about", "contact"] as const;
@@ -15,6 +18,13 @@ const GESTURE_GAP = 180;
 /** Wheel travel that moves on to the next section, and what it takes to move on within a gesture that already did something. */
 const NUDGE = 20;
 const PUSH = 420;
+/** Pixels a finger travels before it counts as a swipe. */
+const SLOP = 6;
+/** Share of the screen a finger crosses to move the room a whole section. */
+const REACH = 0.6;
+/** How far toward the next section a slow swipe has to get, and how fast a quick one is, in pixels per millisecond. */
+const FAR = 0.16;
+const QUICK = 0.35;
 /** Keys and how many sections or screens they scroll. */
 const KEYS: Record<string, number> = { ArrowDown: 0.16, ArrowUp: -0.16, PageDown: 0.85, PageUp: -0.85, " ": 0.85, Home: -Infinity, End: Infinity };
 
@@ -51,6 +61,21 @@ function scrollsItself(target: EventTarget | null, delta: number) {
   return false;
 }
 
+interface Swipe {
+  x: number;
+  y: number;
+  target: EventTarget | null;
+  /** "room" moves the room, "still" holds everything, and "other" is left to the browser. */
+  does?: "room" | "still" | "other";
+  /** Scroll position it began at, and how far it may go. */
+  from: number;
+  low: number;
+  high: number;
+  lastY: number;
+  lastTime: number;
+  speed: number;
+}
+
 export function useScroller({
   progress,
   flight,
@@ -77,9 +102,17 @@ export function useScroller({
       s.at = p;
       s.offset = y - boundsOf(p).top;
     }
-    onSection(Math.round(p));
+    // Straight from one section to another, the ones in between don't count
+    const direct = flight.current;
+    const share = direct && (p - direct.from) / (direct.to - direct.from);
+    onSection(direct ? (share! > 0.5 ? direct.to : direct.from) : Math.round(p));
+    // Brings the fixed panel in as the room leaves the name, in step with the camera
+    const last = direct ? Math.max(direct.from, direct.to) : 1;
+    const rise = String(direct && Math.min(direct.from, direct.to) > 0 ? 1 : smooth(clamp(progress.current / last, 0, 1)));
+    const { style } = document.documentElement;
+    if (style.getPropertyValue("--rise") !== rise) style.setProperty("--rise", rise);
     invalidate();
-  }, [progress, reducedMotion, onSection]);
+  }, [progress, flight, reducedMotion, onSection]);
 
   const jump = useCallback(
     (y: number) => {
@@ -226,7 +259,58 @@ export function useScroller({
       window.clearTimeout(s.idle);
       s.idle = window.setTimeout(settle, 130);
     };
-    const touchStart = () => {
+    const fixed = window.matchMedia(FIXED_PANEL);
+    let swipe: Swipe | null = null;
+    const swipeStart = (e: TouchEvent) => {
+      // A second finger is a pinch
+      if (e.touches.length > 1) return swipeEnd();
+      const { clientX: x, clientY: y } = e.touches[0];
+      swipe = { x, y, target: e.target, from: 0, low: 0, high: 0, lastY: y, lastTime: e.timeStamp, speed: 0 };
+    };
+    const swipeMove = (e: TouchEvent) => {
+      if (!swipe || !fixed.matches) return;
+      const { clientX: x, clientY: y } = e.touches[0];
+      if (!swipe.does) {
+        const [across, down] = [swipe.x - x, swipe.y - y];
+        if (Math.max(Math.abs(across), Math.abs(down)) < SLOP) return;
+        const p = place(window.scrollY);
+        const nowhere = down > 0 ? p >= SECTIONS.length - 1 : p <= 0;
+        swipe.does = Math.abs(across) > Math.abs(down) || scrollsItself(swipe.target, down) ? "other" : locked || flight.current ? "still" : nowhere ? "other" : "room";
+        if (swipe.does === "room") {
+          cancelAnimationFrame(s.frame);
+          s.moving = false;
+          s.glide = null;
+          s.touching = true;
+          swipe.from = window.scrollY;
+          swipe.low = boundsOf(Math.max(0, Math.ceil(p) - 1)).top;
+          swipe.high = boundsOf(Math.min(SECTIONS.length - 1, Math.floor(p) + 1)).top;
+          swipe.y = swipe.lastY = y;
+          swipe.lastTime = e.timeStamp;
+        }
+      }
+      if (swipe.does === "other") return;
+      if (e.cancelable) e.preventDefault();
+      if (swipe.does === "still") return;
+      const time = Math.max(1, e.timeStamp - swipe.lastTime);
+      swipe.speed += ((swipe.lastY - y) / time - swipe.speed) * Math.min(1, time / 40);
+      swipe.lastY = y;
+      swipe.lastTime = e.timeStamp;
+      jump(clamp(swipe.from + (swipe.y - y) / REACH, swipe.low, swipe.high));
+    };
+    const swipeEnd = (e?: TouchEvent) => {
+      const done = swipe;
+      swipe = null;
+      if (done?.does !== "room") return;
+      s.touching = false;
+      const [start, p] = [place(done.from), place(window.scrollY)];
+      // A finger that rested before letting go isn't flicking
+      const speed = e && e.timeStamp - done.lastTime < 80 ? done.speed : 0;
+      const forward = Math.abs(speed) > QUICK ? speed > 0 : p > start;
+      const enough = Math.abs(speed) > QUICK || Math.abs(p - start) > FAR;
+      go(enough ? (forward ? Math.ceil(p) : Math.floor(p)) : Math.round(start));
+    };
+    const touchStart = (e: TouchEvent) => {
+      if (fixed.matches) return swipeStart(e);
       s.touching = true;
       cancelAnimationFrame(s.frame);
       s.moving = false;
@@ -234,6 +318,7 @@ export function useScroller({
       flight.current = null;
     };
     const touchEnd = (e: TouchEvent) => {
+      if (fixed.matches) return swipeEnd(e);
       s.touching = e.touches.length > 0;
       window.clearTimeout(s.idle);
       s.idle = window.setTimeout(settle, 130);
@@ -249,6 +334,7 @@ export function useScroller({
     window.addEventListener("keydown", key);
     window.addEventListener("scroll", scrolled, { passive: true });
     window.addEventListener("touchstart", touchStart, { passive: true });
+    window.addEventListener("touchmove", swipeMove, { passive: false });
     window.addEventListener("touchend", touchEnd, { passive: true });
     window.addEventListener("touchcancel", touchEnd, { passive: true });
     const sizes = new ResizeObserver(resized);
@@ -259,6 +345,7 @@ export function useScroller({
       window.removeEventListener("keydown", key);
       window.removeEventListener("scroll", scrolled);
       window.removeEventListener("touchstart", touchStart);
+      window.removeEventListener("touchmove", swipeMove);
       window.removeEventListener("touchend", touchEnd);
       window.removeEventListener("touchcancel", touchEnd);
       sizes.disconnect();

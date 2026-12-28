@@ -15,14 +15,19 @@ interface Layout {
   inset: Inset;
 }
 
+/** Screens where the panel stays put and swaps its content, instead of scrolling with the page. Same query as in home.css and index.css. */
+export const FIXED_PANEL = "(max-width: 860px), (pointer: coarse)";
+
 /** Must agree with the sizes of the panel and the links in home.css. */
 function measure(): Layout {
   const { innerWidth: w, innerHeight: h } = window;
   const narrow = w <= 860;
   const top = narrow ? 56 : 64;
+  // A phone on its side has more room beside the scene than under it
+  const under = narrow && w / h <= 1.3;
   return {
     stacked: w / h < 1.1,
-    inset: narrow ? { top, right: 0, bottom: Math.round(h * 0.48) } : { top, right: 368, bottom: 0 },
+    inset: under ? { top, right: 0, bottom: Math.round(h * 0.48) } : { top, right: 368, bottom: 0 },
   };
 }
 
