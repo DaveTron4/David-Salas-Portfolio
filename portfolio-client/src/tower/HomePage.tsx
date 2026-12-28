@@ -1,4 +1,4 @@
-import { Component, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { Component, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import "@fontsource/barlow/400.css";
 import "@fontsource/barlow/600.css";
 import "@fontsource/barlow-condensed/600.css";
@@ -94,6 +94,8 @@ export default function HomePage() {
   const music = useMusic();
   const { prepare, start, toggle, stop, clear } = music;
   const heading = useRef<HTMLHeadingElement>(null);
+  const discPanel = useRef<HTMLElement>(null);
+  const listTop = useRef(0);
   const progress = useRef(0);
   const flight = useRef<Flight | null>(null);
   /** 0 intro, 1 projects and music, 2 experience, 3 about, 4 contact. */
@@ -123,6 +125,14 @@ export default function HomePage() {
   useEffect(() => {
     if (status === "ready" || status === "failed") reach(1);
   }, [status]);
+
+  // A fixed panel starts at its beginning in each section and for each CD, and the list comes back where it was
+  useEffect(() => {
+    document.querySelector(`#${SECTIONS[section]} .tower-panel`)?.scrollTo({ top: 0 });
+  }, [section]);
+  useLayoutEffect(() => {
+    discPanel.current?.scrollTo({ top: selected === null ? listTop.current : 0 });
+  }, [selected]);
 
   useEffect(() => {
     if (selected !== null) heading.current?.focus({ preventScroll: true });
@@ -167,6 +177,7 @@ export default function HomePage() {
       if (selected === i) return;
       goTo("work");
       if (selected !== null) slideInLater(selected, RETURN_MS);
+      else listTop.current = discPanel.current?.scrollTop ?? 0;
       window.clearTimeout(timers.current.get(`tray-${i}`));
       setSelected(i);
       setActive(null);
@@ -337,6 +348,9 @@ export default function HomePage() {
         )}
       </div>
 
+      {/* Stays behind the content of the panels where they are fixed */}
+      <div className="panel-sheet" />
+
       <section className="intro" id="top" tabIndex={-1} aria-label="Introduction">
         {/* The room shows the name in neon; this copy is for screen readers and browsers without 3D. */}
         <h1 className={status === "failed" ? undefined : "visually-hidden"}>David Salas Carrascal</h1>
@@ -361,8 +375,8 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="work" id="work" tabIndex={-1} aria-label="Projects and music">
-      <aside className="tower-panel">
+      <section className={section === 1 ? "work is-current" : "work"} id="work" tabIndex={-1} aria-label="Projects and music">
+      <aside className="tower-panel" ref={discPanel}>
         {cd && selected !== null ? (
           <Details
             cd={cd}
@@ -380,12 +394,12 @@ export default function HomePage() {
           </>
         )}
 
-        <div className="tower-deck" aria-live="polite">
+        <div className={inPlayer ? "tower-deck" : "tower-deck is-empty"} aria-live="polite">
           <p className="tower-lcd">
             <span>{inPlayer ? inPlayer.title : "No disc"}</span>
             {inPlayer?.kind === "music" && (
               <small>
-                {inPlayer.track}
+                {inPlayer.track}{" "}
                 <br />
                 {MUSIC_TEXT[music.status]}
                 {music.status !== "error" && <span aria-hidden="true"> {clock(music.seconds)}</span>}
@@ -431,15 +445,15 @@ export default function HomePage() {
       </aside>
       </section>
 
-      <section className="work" id="experience" tabIndex={-1} aria-label="Experience and skills">
+      <section className={section === 2 ? "work is-current" : "work"} id="experience" tabIndex={-1} aria-label="Experience and skills">
         <ExperiencePanel openJob={openJob} onOpen={showJob} onClose={() => setOpenJob(null)} />
       </section>
 
-      <section className="work" id="about" tabIndex={-1} aria-label="About">
+      <section className={section === 3 ? "work is-current" : "work"} id="about" tabIndex={-1} aria-label="About">
         <AboutPanel />
       </section>
 
-      <section className="work" id="contact" tabIndex={-1} aria-label="Contact">
+      <section className={section === 4 ? "work is-current" : "work"} id="contact" tabIndex={-1} aria-label="Contact">
         <ContactPanel />
       </section>
 

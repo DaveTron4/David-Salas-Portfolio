@@ -391,6 +391,53 @@ html.is-locked {
 .job-points ::marker {
   color: var(--signal);
 }
+.panel-sheet {
+  display: none;
+}
+/* Phones and tablets: one panel that stays put while its content changes */
+@media (max-width: 860px), (pointer: coarse) {
+  .home-stage {
+    position: fixed;
+    inset: 0;
+    height: auto;
+    margin: 0;
+  }
+  .panel-sheet,
+  .tower-panel,
+  .experience-panel.is-open {
+    position: fixed;
+    inset: 0 0 0 auto;
+    width: 23rem;
+    height: auto;
+    min-height: 0;
+    translate: calc((1 - var(--rise, 0)) * 100%) 0;
+  }
+  .panel-sheet {
+    display: block;
+    border-radius: 1px;
+    background: var(--paper);
+  }
+  .tower-panel {
+    background: none;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    transition: opacity 0.3s 0.12s;
+  }
+  .work:not(.is-current) .tower-panel {
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity 0.16s, visibility 0s 0.16s;
+  }
+}
+/* Leaves the room to the list */
+@media (max-width: 860px), (max-height: 500px) {
+  .tower-panel:has(.tower-deck.is-empty) {
+    padding-bottom: 1.25rem;
+  }
+  .tower-deck.is-empty {
+    display: none;
+  }
+}
 @media (max-width: 860px) {
   .home-page {
     --nav: 56px;
@@ -423,25 +470,73 @@ html.is-locked {
     text-decoration: underline;
     text-underline-offset: 0.25em;
   }
+}
+/* Not a phone on its side, which keeps the panel beside the scene */
+@media (max-width: 860px) and (max-aspect-ratio: 13 / 10) {
+  .panel-sheet,
   .tower-panel,
   .experience-panel.is-open {
-    position: absolute;
     inset: auto 0 0;
     width: auto;
-    min-height: 0;
     height: 48dvh;
-    overflow-y: auto;
-    padding: 1.25rem 1.25rem 0;
+    translate: 0 calc((1 - var(--rise, 0)) * 100%);
+  }
+  .tower-panel {
+    padding-inline: 1.25rem;
+    padding-top: 1.25rem;
   }
   .tower-panel h2 {
     font-size: 2.4rem;
   }
   .tower-deck {
+    gap: 0.5rem;
     margin-inline: -1.25rem;
-    padding: 0.75rem 1.25rem;
+    padding: 0.6rem 1.25rem;
   }
-  .mini-player {
-    top: calc(var(--nav) + 0.5rem);
-    bottom: auto;
+  .tower-deck .tower-lcd {
+    padding-block: 0.3rem;
+    line-height: 1;
+  }
+  .tower-deck .tower-lcd br {
+    display: none;
+  }
+  .tower-deck .tower-actions > * {
+    padding-inline: 0.9rem;
+  }
+  .tower-credit {
+    font-size: 0.9rem;
+  }
+  .mini-player,
+  .mini-player.beside-panel {
+    inset: calc(var(--nav) + 0.5rem) 0.5rem auto auto;
+  }
+  .mini-player .tower-lcd {
+    align-items: center;
+    font-size: 1.35rem;
+  }
+  .mini-player small {
+    display: none;
+  }
+  .mini-player button {
+    min-width: 0;
+    min-height: 2.75rem;
+  }
+}
+/* A phone on its side: the words go in two rows under the name */
+@media (max-height: 500px) and (orientation: landscape) {
+  .intro {
+    padding-bottom: 1rem;
+  }
+  .intro-text {
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 0.5rem 2rem;
+    max-width: none;
+  }
+  .intro-text p {
+    font-size: 1.1rem;
+  }
+  .intro-text > p:first-child {
+    grid-column: 1 / -1;
   }
 }
